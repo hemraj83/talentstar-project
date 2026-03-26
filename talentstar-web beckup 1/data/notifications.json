@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "notifications": [
+    {
+      "userId": "c3",
+      "type": "new_follower",
+      "actorId": "u_1773933931288_a0y8gvr3",
+      "videoId": null,
+      "id": "n_1774277105076_ow9lylhu",
+      "read": false,
+      "createdAt": "2026-03-23T14:45:05.076Z"
+    },
+    {
+      "userId": "c2",
+      "type": "unlock",
+      "actorId": "u_1773933931288_a0y8gvr3",
+      "videoId": "v3",
+      "id": "n_1774107143507_ziwkpv01",
+      "read": false,
+      "createdAt": "2026-03-21T15:32:23.507Z"
+    }
+  ]
+}

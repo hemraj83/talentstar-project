@@ -1,0 +1,68 @@
+{
+  "u_1773978568933_wy8c2nl9": {
+    "userId": "u_1773978568933_wy8c2nl9",
+    "balances": {
+      "main": 0,
+      "earning": 0,
+      "referral": 0,
+      "locked": 0
+    },
+    "totalSpent": 0,
+    "totalEarned": 0
+  },
+  "u_1773933931288_a0y8gvr3": {
+    "userId": "u_1773933931288_a0y8gvr3",
+    "balances": {
+      "main": 12900,
+      "earning": 0,
+      "referral": 0,
+      "locked": 0
+    },
+    "totalSpent": 2100,
+    "totalEarned": 15000
+  },
+  "c2": {
+    "userId": "c2",
+    "balances": {
+      "main": 0,
+      "earning": 0,
+      "referral": 0,
+      "locked": 1275
+    },
+    "totalSpent": 0,
+    "totalEarned": 1275
+  },
+  "platform": {
+    "userId": "platform",
+    "balances": {
+      "main": 525,
+      "earning": 0,
+      "referral": 0,
+      "locked": 0
+    },
+    "totalSpent": 0,
+    "totalEarned": 525
+  },
+  "c3": {
+    "userId": "c3",
+    "balances": {
+      "main": 0,
+      "earning": 0,
+      "referral": 0,
+      "locked": 300
+    },
+    "totalSpent": 0,
+    "totalEarned": 300
+  },
+  "u_1774358675769_abm4c8q6": {
+    "userId": "u_1774358675769_abm4c8q6",
+    "balances": {
+      "main": 0,
+      "earning": 0,
+      "referral": 0,
+      "locked": 0
+    },
+    "totalSpent": 0,
+    "totalEarned": 0
+  }
+}

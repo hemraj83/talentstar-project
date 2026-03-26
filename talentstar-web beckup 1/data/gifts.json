@@ -1,0 +1,7 @@
+[
+  { "id": "g1", "name": "Star", "emoji": "⭐", "coins": 100 },
+  { "id": "g2", "name": "Fire", "emoji": "🔥", "coins": 500 },
+  { "id": "g3", "name": "Crown", "emoji": "👑", "coins": 1000 },
+  { "id": "g4", "name": "Rose", "emoji": "🌹", "coins": 250 },
+  { "id": "g5", "name": "Diamond", "emoji": "💎", "coins": 5000 }
+]

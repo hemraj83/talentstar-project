@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "byCountry": {
+    "US": {
+      "creatorEarnings": 1125,
+      "referralEarnings": 0,
+      "payouts": 0,
+      "purchaseVolume": 10000
+    },
+    "IN": {
+      "creatorEarnings": 450,
+      "referralEarnings": 0,
+      "payouts": 0,
+      "purchaseVolume": 0
+    }
+  },
+  "byUser": {
+    "c2": {
+      "creatorEarnings": 1275,
+      "referralEarnings": 0,
+      "payouts": 0,
+      "purchaseVolume": 0
+    },
+    "u_1773933931288_a0y8gvr3": {
+      "creatorEarnings": 0,
+      "referralEarnings": 0,
+      "payouts": 0,
+      "purchaseVolume": 10000
+    },
+    "c3": {
+      "creatorEarnings": 300,
+      "referralEarnings": 0,
+      "payouts": 0,
+      "purchaseVolume": 0
+    }
+  },
+  "platformCoins": 525
+}
