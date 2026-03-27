@@ -1,0 +1,409 @@
+/*
+ * Tailwind CSS v4: `@import "tailwindcss"` loads base, components, and utilities
+ * (equivalent to legacy `@tailwind base/components/utilities`).
+ * Root `tailwind.config.mjs` is picked up automatically by `@tailwindcss/postcss`.
+ */
+@import "tailwindcss";
+
+:root {
+  /* v0-style dark base */
+  --ts-bg: #0a0a0b;
+  --ts-bg-2: #141416;
+  --ts-bg-card: #18181b;
+  /* Primary: pink/red gradient */
+  --ts-primary: #ec4899;
+  --ts-primary-2: #f43f5e;
+  /* Accent: purple/orange */
+  --ts-accent: #a855f7;
+  --ts-accent-2: #f97316;
+  --ts-accent-gold: #f5c542;
+  --ts-text: #fafafa;
+  --ts-text-2: #a1a1aa;
+  /* Spacing system */
+  --ts-space: 20px;
+  --ts-space-lg: 24px;
+  --ts-radius: 16px;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background:
+    radial-gradient(1100px 500px at 10% -5%, rgba(236, 72, 153, 0.08), transparent 55%),
+    radial-gradient(1000px 500px at 90% -10%, rgba(168, 85, 247, 0.07), transparent 58%),
+    linear-gradient(180deg, #060608 0%, #0a0a0b 35%, #0b0b10 100%);
+  color: var(--ts-text);
+}
+
+/* Subtle ambient (pink/purple v0-style) */
+.ts-ambient {
+  background:
+    radial-gradient(900px 400px at 10% -5%, rgba(236, 72, 153, 0.08), transparent 50%),
+    radial-gradient(700px 350px at 90% 0%, rgba(168, 85, 247, 0.06), transparent 50%),
+    radial-gradient(600px 300px at 50% 100%, rgba(236, 72, 153, 0.04), transparent 45%),
+    linear-gradient(180deg, rgba(0, 0, 0, 0.2), transparent);
+}
+
+.ts-card {
+  background: var(--ts-bg-card);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: var(--ts-radius);
+  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.4);
+  backdrop-filter: blur(12px);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.ts-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(236, 72, 153, 0.08);
+  border-color: rgba(236, 72, 153, 0.12);
+}
+
+/* Subtle glow on hover for interactive elements */
+.ts-glow-hover {
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease, filter 0.18s ease,
+    background-color 0.18s ease;
+}
+.ts-glow-hover:hover {
+  transform: translateY(-1px);
+  filter: drop-shadow(0 0 14px rgba(236, 72, 153, 0.16));
+}
+.ts-glow-hover:active {
+  transform: translateY(0px) scale(0.99);
+}
+
+.ts-pressable {
+  transition: transform 0.14s ease, box-shadow 0.14s ease, filter 0.14s ease;
+}
+.ts-pressable:active {
+  transform: translateY(1px) scale(0.985);
+}
+
+.ts-click-feedback {
+  position: relative;
+  overflow: hidden;
+}
+
+.ts-click-feedback::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 10px;
+  height: 10px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.28);
+  transform: translate(-50%, -50%) scale(0);
+  opacity: 0;
+  transition: transform 0.35s ease, opacity 0.35s ease;
+  pointer-events: none;
+}
+
+.ts-click-feedback:active::after {
+  transform: translate(-50%, -50%) scale(28);
+  opacity: 1;
+}
+
+/* Creator header gradient (avoids Tailwind arbitrary value parsing issues) */
+.ts-creator-header-bg {
+  background: linear-gradient(135deg, rgba(255, 59, 92, 0.18), rgba(0, 0, 0, 0));
+}
+.ts-creator-header-radial {
+  background: radial-gradient(600px 240px at 15% 0%, rgba(255, 59, 92, 0.28), transparent 60%);
+}
+/* Academy hero gradients */
+.ts-academy-hero-radial {
+  background: radial-gradient(900px 420px at 80% 0%, rgba(245, 197, 66, 0.18), transparent 60%),
+    radial-gradient(820px 420px at 10% 0%, rgba(255, 59, 92, 0.12), transparent 62%);
+}
+
+/* Gradient buttons (avoids Tailwind arbitrary value parsing corruption) */
+.ts-btn-gradient {
+  background-image: linear-gradient(to right, var(--ts-primary), var(--ts-primary-2));
+}
+.ts-btn-gradient-accent {
+  background-image: linear-gradient(to right, var(--ts-primary), var(--ts-accent));
+}
+.ts-sidebar-active-bg {
+  background-image: linear-gradient(to bottom right, rgba(236, 72, 153, 0.2), rgba(168, 85, 247, 0.2));
+}
+.ts-profile-avatar-bg {
+  background-image: linear-gradient(to bottom right, rgba(236, 72, 153, 0.4), rgba(168, 85, 247, 0.3));
+}
+.ts-progress-gradient {
+  background-image: linear-gradient(to right, var(--ts-primary), var(--ts-accent));
+}
+.ts-text-gradient {
+  color: transparent;
+  background-image: linear-gradient(to right, var(--ts-primary), var(--ts-primary-2));
+  background-clip: text;
+}
+.ts-header-accent-line {
+  background-image: linear-gradient(to right, transparent, rgba(236, 72, 153, 0.35), transparent);
+}
+
+.ts-premium-divider {
+  background-image: linear-gradient(
+    to right,
+    transparent 0%,
+    rgba(236, 72, 153, 0.28) 30%,
+    rgba(168, 85, 247, 0.22) 60%,
+    transparent 100%
+  );
+}
+
+/* Card with gradient highlight (hero / featured) */
+.ts-card-glow {
+  background: linear-gradient(135deg, var(--ts-bg-card) 0%, rgba(24, 24, 27, 0.95) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: var(--ts-radius);
+  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.4), 0 0 60px rgba(236, 72, 153, 0.06);
+}
+
+.ts-focus-ring:focus-visible {
+  outline: 2px solid rgba(236, 72, 153, 0.6);
+  outline-offset: 2px;
+}
+
+.ts-scrollbar {
+  scrollbar-color: rgba(255, 255, 255, 0.18) rgba(0, 0, 0, 0);
+  scrollbar-width: thin;
+}
+
+.ts-scrollbar::-webkit-scrollbar {
+  width: 10px;
+}
+
+.ts-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+  border: 2px solid rgba(0, 0, 0, 0);
+  background-clip: padding-box;
+}
+
+.ts-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.22);
+  background-clip: padding-box;
+}
+
+/** Horizontal rails (e.g. category chips): hide scrollbar, keep touch/trackpad scroll */
+.scrollbar-hide {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;
+}
+
+/* Smooth page transition (hybrid layout navigation) */
+@keyframes ts-page-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-in {
+  animation: ts-page-in 0.18s ease-out both;
+}
+
+@keyframes ts-skeleton-shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+/* Shimmer skeleton helper */
+.ts-skeleton-shimmer {
+  background-image: linear-gradient(90deg, rgba(255, 255, 255, 0.03), rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.03));
+  background-size: 200% 100%;
+  animation: ts-skeleton-shimmer 1.2s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-in {
+    animation: none !important;
+  }
+  .ts-skeleton-shimmer {
+    animation: none !important;
+  }
+}
+
+/* Logo star icon only (header): golden gradient, 3D depth, soft glow — does NOT affect video cards */
+.logo-star-icon {
+  width: 28px;
+  height: 28px;
+  filter:
+    drop-shadow(0 0 6px rgba(255, 215, 0, 0.6))
+    drop-shadow(0 2px 4px rgba(0, 0, 0, 0.35));
+  transition: transform 0.3s ease, filter 0.3s ease;
+}
+.logo-star-icon:hover {
+  transform: scale(1.1);
+  filter:
+    drop-shadow(0 0 12px rgba(255, 215, 0, 0.9))
+    drop-shadow(0 2px 6px rgba(0, 0, 0, 0.3));
+}
+
+/* Hero "Extraordinary" — animated gradient (pink → purple → orange) */
+.ts-hero-gradient {
+  background: linear-gradient(
+    90deg,
+    #ec4899 0%,
+    #f43f5e 20%,
+    #a855f7 45%,
+    #f97316 70%,
+    #ec4899 100%
+  );
+  background-size: 200% auto;
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+  animation: ts-hero-gradient-flow 4s ease-in-out infinite;
+}
+
+@keyframes ts-hero-gradient-flow {
+  0%, 100% { background-position: 0% center; }
+  50% { background-position: 100% center; }
+}
+
+/* Hero section entrance */
+@keyframes ts-hero-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.ts-hero-in {
+  animation: ts-hero-in 0.6s ease-out both;
+}
+
+/* —— Battle Arena (gold + live red) —— */
+.battle-page {
+  background:
+    radial-gradient(800px 400px at 50% -10%, rgba(245, 197, 66, 0.06), transparent 55%),
+    radial-gradient(600px 300px at 100% 50%, rgba(239, 68, 68, 0.05), transparent 50%);
+}
+
+.battle-live-root {
+  background:
+    radial-gradient(700px 320px at 20% 0%, rgba(245, 197, 66, 0.07), transparent 55%),
+    radial-gradient(500px 280px at 90% 30%, rgba(239, 68, 68, 0.06), transparent 50%);
+}
+
+.battle-score-bump {
+  animation: battle-score-pop 0.45s ease-out;
+}
+
+@keyframes battle-score-pop {
+  0% {
+    transform: scale(1);
+    filter: brightness(1);
+  }
+  40% {
+    transform: scale(1.04);
+    filter: brightness(1.15);
+  }
+  100% {
+    transform: scale(1);
+    filter: brightness(1);
+  }
+}
+
+.battle-countdown-urgent {
+  animation: battle-urgent-pulse 0.9s ease-in-out infinite;
+}
+
+@keyframes battle-urgent-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 20px -6px rgba(239, 68, 68, 0.45);
+  }
+  50% {
+    box-shadow: 0 0 32px -4px rgba(239, 68, 68, 0.65);
+  }
+}
+
+.battle-gift-burst {
+  animation: battle-gift-burst-anim 1.1s ease-out forwards;
+}
+
+@keyframes battle-gift-burst-anim {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 12px) scale(0.6);
+  }
+  25% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -48px) scale(1.15);
+  }
+}
+
+.battle-floating-heart {
+  animation: battle-heart-float 1.35s ease-out forwards;
+}
+
+@keyframes battle-heart-float {
+  0% {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -72px) scale(1.2);
+  }
+}
+
+.battle-result-enter {
+  animation: battle-result-in 0.7s ease-out both;
+}
+
+@keyframes battle-result-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.battle-result-glow {
+  animation: battle-trophy-glow 2.5s ease-in-out infinite;
+}
+
+@keyframes battle-trophy-glow {
+  0%,
+  100% {
+    opacity: 0.85;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.05);
+  }
+}

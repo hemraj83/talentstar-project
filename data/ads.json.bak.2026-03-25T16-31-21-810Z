@@ -1,0 +1,48 @@
+[
+  {
+    "id": "ad_1",
+    "type": "feed",
+    "title": "Learn Guitar Fast",
+    "mediaUrl": "/videos/singer.mp4",
+    "thumbnail": "/thumbs/placeholder.svg",
+    "redirectUrl": "https://example.com",
+    "category": [
+      "Music",
+      "Singing"
+    ],
+    "impressions": 5,
+    "clicks": 0,
+    "isActive": true,
+    "createdAt": 1710000000000
+  },
+  {
+    "id": "ad_2",
+    "type": "feed",
+    "title": "Master Dance Moves",
+    "mediaUrl": "/videos/drum.mp4",
+    "thumbnail": "/thumbs/placeholder.svg",
+    "redirectUrl": "https://example.com",
+    "category": [
+      "Dance"
+    ],
+    "impressions": 1,
+    "clicks": 0,
+    "isActive": true,
+    "createdAt": 1710000001000
+  },
+  {
+    "id": "ad_3",
+    "type": "feed",
+    "title": "Unlock Your Talent",
+    "mediaUrl": "/thumbs/placeholder.svg",
+    "thumbnail": "/thumbs/placeholder.svg",
+    "redirectUrl": "https://example.com",
+    "category": [
+      "Unique Skills"
+    ],
+    "impressions": 66,
+    "clicks": 0,
+    "isActive": true,
+    "createdAt": 1710000002000
+  }
+]

@@ -1,0 +1,66 @@
+import type { TalentVideo } from "@/lib/types"
+import type { ContentOrigin } from "@/lib/contentOrigin"
+import { normalizeSecondaryTags } from "@/lib/videoTags"
+import { toCategorySlug } from "@/lib/parseCategory"
+import { videos } from "@/data/videos"
+import { getVideos, saveVideos, type VideoRecord } from "@/lib/db"
+
+export type UploadedVideo = VideoRecord
+
+export async function getUploads(): Promise<UploadedVideo[]> {
+  return getVideos()
+}
+
+export async function saveUploads(list: UploadedVideo[]): Promise<void> {
+  return saveVideos(list)
+}
+
+/** Map contentOrigin (DB) to contentType (TalentVideo) */
+function toContentType(origin?: ContentOrigin): "real" | "ai" {
+  return origin === "ai_generated" ? "ai" : "real"
+}
+
+/** Map uploaded video to TalentVideo shape for cards and player */
+export function uploadedToTalentVideo(u: UploadedVideo): TalentVideo {
+  const category = toCategorySlug(u.category)
+  const secondaryTags = normalizeSecondaryTags(category, u.secondaryTags)
+  const contentType = toContentType(u.contentOrigin)
+  const videoUrl =
+    typeof u.videoUrl === "string" && u.videoUrl.trim().length > 0
+      ? u.videoUrl.trim()
+      : "/videos/singer.mp4"
+
+  return {
+    id: u.id,
+    title: u.title,
+    description: u.description,
+    category,
+    secondaryTags: secondaryTags.length ? secondaryTags : undefined,
+    creatorId: u.creatorId ?? "upload",
+    thumbnailUrl: u.thumbnailUrl?.trim() ?? "",
+    videoUrl,
+    durationSeconds:
+      typeof u.durationSeconds === "number" && Number.isFinite(u.durationSeconds)
+        ? Math.max(0, Math.floor(u.durationSeconds))
+        : 0,
+    createdAtISO: u.createdAt,
+    contentType,
+    stats: {
+      views: 0,
+      likes: 0,
+      comments: 0,
+      shares: 0,
+      watchTimeSeconds: 0,
+    },
+    isLocked: u.isLocked ?? false,
+    unlockPrice: u.unlockPrice,
+  }
+}
+
+/** Get video by id from uploads first, then seed videos */
+export async function getVideoByIdOrUpload(id: string): Promise<TalentVideo | null> {
+  const uploads = await getUploads()
+  const uploaded = uploads.find((u) => u.id === id)
+  if (uploaded) return uploadedToTalentVideo(uploaded)
+  return videos.find((v) => v.id === id) ?? null
+}
