@@ -2,6 +2,15 @@
   "version": 1,
   "notifications": [
     {
+      "userId": "c2",
+      "type": "like",
+      "actorId": "u_86e8c8da55261824277caf7c73d62944",
+      "videoId": "v3",
+      "id": "n_1775413188580_3o7sgyt9",
+      "read": false,
+      "createdAt": "2026-04-05T18:19:48.580Z"
+    },
+    {
       "userId": "c3",
       "type": "new_follower",
       "actorId": "u_1773933931288_a0y8gvr3",

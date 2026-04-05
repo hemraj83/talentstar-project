@@ -825,6 +825,109 @@
       "notInterestedVideoIds": [],
       "feedScrollSamples": [],
       "updatedAtISO": "2026-04-05T13:14:13.664Z"
+    },
+    "u_86e8c8da55261824277caf7c73d62944": {
+      "videos": {
+        "v8": {
+          "category": "singing",
+          "watchTimeSeconds": 19.453,
+          "durationSeconds": 248.058776,
+          "completed": false,
+          "skipped": true,
+          "rewatchCount": 7,
+          "liked": false,
+          "shared": false,
+          "lastWatchedAtISO": "2026-04-05T18:20:58.321Z"
+        },
+        "v3": {
+          "category": "dance",
+          "watchTimeSeconds": 43.593,
+          "durationSeconds": 42,
+          "completed": false,
+          "skipped": true,
+          "rewatchCount": 6,
+          "liked": true,
+          "shared": false,
+          "lastWatchedAtISO": "2026-04-05T18:21:56.234Z"
+        }
+      },
+      "recentVideoIds": [
+        "v8",
+        "v3"
+      ],
+      "recentSkips": [
+        {
+          "videoId": "v8",
+          "category": "singing",
+          "atISO": "2026-04-05T18:20:05.208Z"
+        },
+        {
+          "videoId": "v8",
+          "category": "singing",
+          "atISO": "2026-04-05T18:20:05.311Z"
+        },
+        {
+          "videoId": "v8",
+          "category": "singing",
+          "atISO": "2026-04-05T18:20:24.663Z"
+        },
+        {
+          "videoId": "v3",
+          "category": "dance",
+          "atISO": "2026-04-05T18:20:44.790Z"
+        },
+        {
+          "videoId": "v8",
+          "category": "singing",
+          "atISO": "2026-04-05T18:20:44.880Z"
+        },
+        {
+          "videoId": "v8",
+          "category": "singing",
+          "atISO": "2026-04-05T18:20:45.979Z"
+        },
+        {
+          "videoId": "v3",
+          "category": "dance",
+          "atISO": "2026-04-05T18:20:46.181Z"
+        },
+        {
+          "videoId": "v8",
+          "category": "singing",
+          "atISO": "2026-04-05T18:20:58.321Z"
+        },
+        {
+          "videoId": "v3",
+          "category": "dance",
+          "atISO": "2026-04-05T18:20:58.447Z"
+        },
+        {
+          "videoId": "v3",
+          "category": "dance",
+          "atISO": "2026-04-05T18:21:56.234Z"
+        }
+      ],
+      "skipStreak": 7,
+      "watchStreak": 0,
+      "topCategories": [
+        {
+          "category": "dance",
+          "watchSec": 43.593
+        },
+        {
+          "category": "singing",
+          "watchSec": 19.453
+        }
+      ],
+      "totalWatchSec": 63.04600000000001,
+      "shortWatchSec": 0,
+      "longWatchSec": 63.04600000000001,
+      "activeHours": [
+        23
+      ],
+      "notInterestedVideoIds": [],
+      "feedScrollSamples": [],
+      "updatedAtISO": "2026-04-05T18:21:56.234Z"
     }
   }
 }

@@ -75,5 +75,16 @@
     },
     "totalSpent": 0,
     "totalEarned": 0
+  },
+  "u_86e8c8da55261824277caf7c73d62944": {
+    "userId": "u_86e8c8da55261824277caf7c73d62944",
+    "balances": {
+      "main": 0,
+      "earning": 0,
+      "referral": 0,
+      "locked": 0
+    },
+    "totalSpent": 0,
+    "totalEarned": 0
   }
 }

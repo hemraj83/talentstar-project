@@ -19,7 +19,7 @@ export default async function HomePage() {
       <Suspense fallback={null}>
         <CategoryBar />
       </Suspense>
-      <Suspense fallback={<div className="h-[60vh] w-full rounded-3xl ts-skeleton-shimmer" />}>
+      <Suspense fallback={<div className="h-[60vh] w-full rounded-3xl ts-skeleton ring-1 ring-[var(--ts-border-card)]" />}>
         <HomeFeed key="home-feed" initialData={data} />
       </Suspense>
     </PageContainer>

@@ -48,7 +48,7 @@ export default function RightPanel() {
     <aside className="hidden w-[300px] shrink-0 xl:block">
       <div className="space-y-4 py-2">
         {!isShortsPage ? (
-          <div className="ts-card rounded-2xl p-4">
+          <div className="ts-card rounded-2xl p-5">
             <div className="flex items-center justify-between">
               <div className="text-sm font-semibold">Shorts</div>
               <Link
@@ -64,7 +64,7 @@ export default function RightPanel() {
           </div>
         ) : null}
 
-        <div className="ts-card rounded-2xl p-4">
+        <div className="ts-card rounded-2xl p-5">
           <div className="flex items-center justify-between">
             <div className="text-sm font-semibold">Trending creators</div>
             <Link

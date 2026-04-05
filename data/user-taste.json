@@ -87,6 +87,24 @@
         "dance": 0.150875,
         "singing": 0.028383333333333333
       }
+    },
+    "u_86e8c8da55261824277caf7c73d62944": {
+      "watchByVideo": {
+        "v3": {
+          "seconds": 47.409,
+          "lastAtISO": "2026-04-05T18:22:07.029Z",
+          "category": "dance"
+        },
+        "v8": {
+          "seconds": 19.453,
+          "lastAtISO": "2026-04-05T18:20:46.063Z",
+          "category": "singing"
+        }
+      },
+      "categoryAffinity": {
+        "dance": 2.3950750000000003,
+        "singing": 0.16210833333333333
+      }
     }
   }
 }

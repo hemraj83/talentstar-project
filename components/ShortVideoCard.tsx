@@ -1,10 +1,13 @@
 "use client"
 
 import { useCallback, useEffect, useMemo, useRef, useState, memo } from "react"
+import { motion, useReducedMotion } from "framer-motion"
 import Link from "next/link"
-import { FaVolumeMute, FaVolumeUp } from "react-icons/fa"
+import { FaPause, FaPlay, FaVolumeMute, FaVolumeUp } from "react-icons/fa"
 import ActionPanel from "@/components/ActionPanel"
 import CommentsModal, { type ShortComment } from "@/components/CommentsModal"
+import ShortsHeartBurst from "@/components/shorts/ShortsHeartBurst"
+import ShortsShareSheet from "@/components/shorts/ShortsShareSheet"
 import useAnonUserId from "@/lib/useAnonUserId"
 import { useWalletOptional } from "@/components/providers/WalletProvider"
 import { useWalletSimOptional } from "@/components/wallet/WalletSimProvider"
@@ -13,6 +16,7 @@ import { formatCount } from "@/lib/format"
 import ImageWithFallback from "@/components/ui/ImageWithFallback"
 import { getShortsSoundOn, setShortsSoundOn } from "@/lib/shortsSoundPreference"
 import { isVideoSaved, toggleSavedVideo } from "@/lib/savedVideosStore"
+import { instantTapSpring } from "@/lib/shortsEngagementMotion"
 import { safePlayMedia } from "@/lib/uxSafe"
 import TipButton from "@/components/talent/TipButton"
 import TipVideoGiftOverlay from "@/components/tip/TipVideoGiftOverlay"
@@ -60,6 +64,8 @@ type Props = {
   onActiveVideoError?: () => void
   onEnded?: () => void
   containerClassName?: string
+  /** Full-bleed on small screens; rounded chrome from `sm` (TikTok-style main feed). */
+  edgeToEdge?: boolean
 }
 
 function ShortVideoCardComponent({
@@ -69,17 +75,19 @@ function ShortVideoCardComponent({
   onActiveVideoError,
   onEnded,
   containerClassName,
+  edgeToEdge = false,
 }: Props) {
   // Refs & state span playback, overlays, action rail, comments, and wallet.
   // Section headers below mark where each domain’s logic continues (order follows hooks rules).
   const videoRef = useRef<HTMLVideoElement | null>(null)
   const lastTapRef = useRef<number>(0)
-  const muteTapTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  /** Debounce single tap vs double-tap (like). */
+  const playbackTapTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const chromeHideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const saveBumpTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const likeBumpTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const longPressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const muteIconTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const heartTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const volumeBeforeMuteRef = useRef<number>(0.8)
 
   const [liked, setLiked] = useState(false)
@@ -91,13 +99,18 @@ function ShortVideoCardComponent({
   /** true until after mount — matches server; real preference from localStorage in useEffect. */
   const [muted, setMuted] = useState(true)
   const [progress, setProgress] = useState(0)
-  const [showHeart, setShowHeart] = useState(false)
+  const [heartBurstKey, setHeartBurstKey] = useState<number | null>(null)
+  const [shareOpen, setShareOpen] = useState(false)
   const [commentsOpen, setCommentsOpen] = useState(false)
   const [commentsCount, setCommentsCount] = useState(item.comments)
   const [commentsList, setCommentsList] = useState<ShortComment[]>(INITIAL_COMMENTS)
   const [buffering, setBuffering] = useState(true)
   const [mediaReady, setMediaReady] = useState(false)
   const [showMuteIcon, setShowMuteIcon] = useState(false)
+  /** Mirrors `<video>` play state for paused overlay (events are source of truth). */
+  const [playing, setPlaying] = useState(false)
+  /** Transient play/pause + mute pill (auto-hide). */
+  const [showPlaybackChrome, setShowPlaybackChrome] = useState(false)
   const [videoError, setVideoError] = useState(false)
   /* Support rail: `handleSupport` + feedback state are implemented but `ActionPanel` is called with
    * `onSupport={undefined}` (product choice). Fetch + handlers stay for future wiring. */
@@ -107,10 +120,7 @@ function ShortVideoCardComponent({
   const [supportCount, setSupportCount] = useState<number>(0)
   const [supportLoading, setSupportLoading] = useState(false)
   /* eslint-enable @typescript-eslint/no-unused-vars */
-  const [quickCommentOpen, setQuickCommentOpen] = useState(false)
-  const [quickCommentDraft, setQuickCommentDraft] = useState("")
-  const [quickCommentSubmitting, setQuickCommentSubmitting] = useState(false)
-
+  const reduceMotion = useReducedMotion()
   const userId = useAnonUserId()
   const wallet = useWalletOptional()
   const walletSim = useWalletSimOptional()
@@ -122,6 +132,12 @@ function ShortVideoCardComponent({
   const durationRef = useRef(0)
   const sessionReportedRef = useRef(false)
   const mutedRef = useRef(muted)
+  const isActiveRef = useRef(isActive)
+  const progressTickRef = useRef<{ lastEmit: number; raf: number | null }>({ lastEmit: 0, raf: null })
+  const heartSeqRef = useRef(0)
+  /** Ignore tap/double-tap after vertical/drag slop (scroll vs tap). */
+  const videoPointerOriginRef = useRef<{ x: number; y: number } | null>(null)
+  const videoSlopExceededRef = useRef(false)
 
   // ---------------------------------------------------------------------------
   // LIKES — server sync when slide is active; in-flight guard.
@@ -134,8 +150,8 @@ function ShortVideoCardComponent({
     return () => {
       if (longPressTimerRef.current) clearTimeout(longPressTimerRef.current)
       if (muteIconTimerRef.current) clearTimeout(muteIconTimerRef.current)
-      if (heartTimerRef.current) clearTimeout(heartTimerRef.current)
-      if (muteTapTimerRef.current) clearTimeout(muteTapTimerRef.current)
+      if (playbackTapTimerRef.current) clearTimeout(playbackTapTimerRef.current)
+      if (chromeHideTimerRef.current) clearTimeout(chromeHideTimerRef.current)
       if (saveBumpTimerRef.current) clearTimeout(saveBumpTimerRef.current)
       if (likeBumpTimerRef.current) clearTimeout(likeBumpTimerRef.current)
     }
@@ -144,6 +160,10 @@ function ShortVideoCardComponent({
   useEffect(() => {
     mutedRef.current = muted
   }, [muted])
+
+  useEffect(() => {
+    isActiveRef.current = isActive
+  }, [isActive])
 
   // ---------------------------------------------------------------------------
   // VIDEO PLAYBACK (effects) — mute↔element, active-slide play/pause, single-
@@ -223,16 +243,36 @@ function ShortVideoCardComponent({
     return () => el.removeEventListener("play", onPlay)
   }, [item.id])
 
-  // Progress (throttle via requestAnimationFrame or single listener)
+  // Progress: inactive slides skip updates; throttle to limit re-renders while scrubbing time.
   useEffect(() => {
     const el = videoRef.current
     if (!el) return
-    const onTimeUpdate = () => {
+    const flush = () => {
+      progressTickRef.current.raf = null
+      if (!isActiveRef.current) return
       if (!Number.isFinite(el.duration) || el.duration <= 0) return
       setProgress(el.currentTime / el.duration)
     }
+    const onTimeUpdate = () => {
+      if (!isActiveRef.current) return
+      const now = performance.now()
+      if (now - progressTickRef.current.lastEmit < 130) {
+        if (progressTickRef.current.raf == null) {
+          progressTickRef.current.raf = requestAnimationFrame(flush)
+        }
+        return
+      }
+      progressTickRef.current.lastEmit = now
+      flush()
+    }
     el.addEventListener("timeupdate", onTimeUpdate)
-    return () => el.removeEventListener("timeupdate", onTimeUpdate)
+    return () => {
+      el.removeEventListener("timeupdate", onTimeUpdate)
+      if (progressTickRef.current.raf != null) {
+        cancelAnimationFrame(progressTickRef.current.raf)
+        progressTickRef.current.raf = null
+      }
+    }
   }, [item.id, item.videoUrl])
 
   // Buffering / loading state
@@ -255,10 +295,55 @@ function ShortVideoCardComponent({
     }
   }, [item.id, item.videoUrl])
 
+  // `playing` for paused-state UI (play/pause events only — no polling).
+  useEffect(() => {
+    const el = videoRef.current
+    if (!el) return
+    const onPlay = () => setPlaying(true)
+    const onPause = () => setPlaying(false)
+    el.addEventListener("play", onPlay)
+    el.addEventListener("pause", onPause)
+    setPlaying(!el.paused && !el.ended)
+    return () => {
+      el.removeEventListener("play", onPlay)
+      el.removeEventListener("pause", onPause)
+    }
+  }, [item.id, item.videoUrl])
+
+  useEffect(() => {
+    if (!isActive) {
+      setShowPlaybackChrome(false)
+      if (chromeHideTimerRef.current) {
+        clearTimeout(chromeHideTimerRef.current)
+        chromeHideTimerRef.current = null
+      }
+    }
+  }, [isActive])
+
   // ---------------------------------------------------------------------------
-  // UI OVERLAY (video surface) — mute toggle + transient mute icon; heart burst;
+  // UI OVERLAY (video surface) — play/pause, mute, auto-hide chrome; heart burst;
   // tap / double-tap / long-press handlers wired to `<video>`.
   // ---------------------------------------------------------------------------
+  const bumpPlaybackChrome = useCallback((hideAfterMs = 2600) => {
+    setShowPlaybackChrome(true)
+    if (chromeHideTimerRef.current) clearTimeout(chromeHideTimerRef.current)
+    chromeHideTimerRef.current = setTimeout(() => {
+      setShowPlaybackChrome(false)
+      chromeHideTimerRef.current = null
+    }, hideAfterMs)
+  }, [])
+
+  const togglePlayPause = useCallback(() => {
+    const el = videoRef.current
+    if (!el || !isActive || videoError) return
+    if (el.paused || el.ended) {
+      void safePlayMedia(el, { context: "ShortVideoCard", mutedFallback: true })
+    } else {
+      el.pause()
+    }
+    bumpPlaybackChrome()
+  }, [isActive, videoError, bumpPlaybackChrome])
+
   const toggleMute = useCallback(() => {
     setMuted((m) => {
       const nextMuted = !m
@@ -275,12 +360,12 @@ function ShortVideoCardComponent({
   }, [])
 
   const triggerHeart = useCallback(() => {
-    if (heartTimerRef.current) clearTimeout(heartTimerRef.current)
-    setShowHeart(true)
-    heartTimerRef.current = setTimeout(() => {
-      setShowHeart(false)
-      heartTimerRef.current = null
-    }, 520)
+    heartSeqRef.current += 1
+    setHeartBurstKey(heartSeqRef.current)
+  }, [])
+
+  const onHeartBurstComplete = useCallback((id: number) => {
+    setHeartBurstKey((cur) => (cur === id ? null : cur))
   }, [])
 
   const reportWatchSeconds = useCallback(
@@ -471,42 +556,65 @@ function ShortVideoCardComponent({
   }, [liked, syncLike, triggerHeart, pulseLikeButton])
 
   const DOUBLE_TAP_MS = 380
+  const SINGLE_TAP_MS = 300
 
-  const scheduleMuteToggle = useCallback(() => {
-    if (muteTapTimerRef.current) clearTimeout(muteTapTimerRef.current)
-    muteTapTimerRef.current = setTimeout(() => {
-      toggleMute()
-      muteTapTimerRef.current = null
-    }, 300)
-  }, [toggleMute])
-
-  /** Single tap → mute (delayed); two taps within window → like (TikTok-style). */
+  /** Single tap → play/pause (debounced); double tap → like. */
   const onVideoTap = useCallback(() => {
+    if (!isActive) return
+    if (videoSlopExceededRef.current) {
+      videoSlopExceededRef.current = false
+      return
+    }
     const now = Date.now()
     const delta = now - lastTapRef.current
     lastTapRef.current = now
     if (delta > 0 && delta < DOUBLE_TAP_MS) {
-      if (muteTapTimerRef.current) {
-        clearTimeout(muteTapTimerRef.current)
-        muteTapTimerRef.current = null
+      if (playbackTapTimerRef.current) {
+        clearTimeout(playbackTapTimerRef.current)
+        playbackTapTimerRef.current = null
       }
       like()
       return
     }
-    scheduleMuteToggle()
-  }, [like, scheduleMuteToggle])
+    if (playbackTapTimerRef.current) clearTimeout(playbackTapTimerRef.current)
+    playbackTapTimerRef.current = setTimeout(() => {
+      playbackTapTimerRef.current = null
+      togglePlayPause()
+    }, SINGLE_TAP_MS)
+  }, [isActive, like, togglePlayPause])
 
   const onVideoDoubleClick = useCallback(
     (e: React.MouseEvent) => {
       e.preventDefault()
       e.stopPropagation()
-      if (muteTapTimerRef.current) {
-        clearTimeout(muteTapTimerRef.current)
-        muteTapTimerRef.current = null
+      if (videoSlopExceededRef.current) {
+        videoSlopExceededRef.current = false
+        return
+      }
+      if (playbackTapTimerRef.current) {
+        clearTimeout(playbackTapTimerRef.current)
+        playbackTapTimerRef.current = null
       }
       like()
     },
     [like],
+  )
+
+  const onPlayPauseControlClick = useCallback(
+    (e: React.MouseEvent) => {
+      e.stopPropagation()
+      togglePlayPause()
+    },
+    [togglePlayPause],
+  )
+
+  const onMuteControlClick = useCallback(
+    (e: React.MouseEvent) => {
+      e.stopPropagation()
+      toggleMute()
+      bumpPlaybackChrome()
+    },
+    [toggleMute, bumpPlaybackChrome],
   )
 
   const onPressStart = useCallback(() => {
@@ -521,6 +629,34 @@ function ShortVideoCardComponent({
     }
   }, [])
 
+  const onVideoPointerDown = useCallback(
+    (e: React.PointerEvent<HTMLVideoElement>) => {
+      onPressStart()
+      videoPointerOriginRef.current = { x: e.clientX, y: e.clientY }
+      videoSlopExceededRef.current = false
+    },
+    [onPressStart],
+  )
+
+  const onVideoPointerMove = useCallback((e: React.PointerEvent<HTMLVideoElement>) => {
+    const o = videoPointerOriginRef.current
+    if (!o || videoSlopExceededRef.current) return
+    const dx = e.clientX - o.x
+    const dy = e.clientY - o.y
+    if (dx * dx + dy * dy > 12 * 12) {
+      videoSlopExceededRef.current = true
+      if (playbackTapTimerRef.current) {
+        clearTimeout(playbackTapTimerRef.current)
+        playbackTapTimerRef.current = null
+      }
+    }
+  }, [])
+
+  const onVideoPointerUpLeave = useCallback(() => {
+    onPressEnd()
+    videoPointerOriginRef.current = null
+  }, [onPressEnd])
+
   const handleLike = useCallback(() => {
     const next = !liked
     if (next) {
@@ -532,7 +668,7 @@ function ShortVideoCardComponent({
     void syncLike(next)
   }, [liked, syncLike, triggerHeart, pulseLikeButton])
 
-  const handleComment = useCallback(() => setQuickCommentOpen((v) => !v), [])
+  const handleComment = useCallback(() => setCommentsOpen(true), [])
   const handleCloseComments = useCallback(() => setCommentsOpen(false), [])
 
   // ---------------------------------------------------------------------------
@@ -702,17 +838,8 @@ function ShortVideoCardComponent({
   // ---------------------------------------------------------------------------
   // ACTION RAIL — share & save (`ActionPanel`); not wallet/tip (see WALLET).
   // ---------------------------------------------------------------------------
-  const handleShare = useCallback(() => {
-    const origin = typeof window !== "undefined" ? window.location.origin : ""
-    const url = `${origin}/video/${item.id}`
-    if (typeof navigator !== "undefined" && navigator.share) {
-      void navigator.share({ title: item.caption || "TalentStar", text: item.caption, url })
-      return
-    }
-    if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
-      void navigator.clipboard.writeText(url)
-    }
-  }, [item.id, item.caption])
+  const handleShare = useCallback(() => setShareOpen(true), [])
+  const handleCloseShare = useCallback(() => setShareOpen(false), [])
   const handleSave = useCallback(() => {
     const next = toggleSavedVideo(item.id)
     setSaved(next)
@@ -723,21 +850,6 @@ function ShortVideoCardComponent({
       saveBumpTimerRef.current = null
     }, 450)
   }, [item.id])
-
-  // COMMENTS (continued) — submit quick composer then open full modal.
-  const submitQuickComment = useCallback(async () => {
-    const message = quickCommentDraft.trim()
-    if (!message || quickCommentSubmitting) return
-    setQuickCommentSubmitting(true)
-    try {
-      await addComment(message)
-      setQuickCommentDraft("")
-      setQuickCommentOpen(false)
-      setCommentsOpen(true)
-    } finally {
-      setQuickCommentSubmitting(false)
-    }
-  }, [addComment, quickCommentDraft, quickCommentSubmitting])
 
   const creator = useMemo(
     () => creators.find((c) => c.handle === item.user.handle),
@@ -750,14 +862,25 @@ function ShortVideoCardComponent({
     return `/profile/${encodeURIComponent(item.user.handle)}`
   }, [item.creatorId, item.user.handle])
 
-  const containerClass = useMemo(
-    () =>
-      [
-        "relative w-full snap-start overflow-hidden rounded-3xl border border-white/[0.09] bg-black shadow-[0_28px_90px_-28px_rgba(0,0,0,0.92)] ring-1 ring-white/[0.06]",
-        containerClassName ?? "h-[calc(100svh-92px)] min-h-[calc(100svh-92px)]",
-      ].join(" "),
-    [containerClassName],
-  )
+  const [shareUrl, setShareUrl] = useState("")
+  useEffect(() => {
+    if (typeof window === "undefined") return
+    setShareUrl(`${window.location.origin}/video/${encodeURIComponent(item.id)}`)
+  }, [item.id])
+
+  const containerClass = useMemo(() => {
+    const base = "relative w-full overflow-hidden bg-black"
+    if (edgeToEdge) {
+      const chrome =
+        "h-full min-h-0 max-h-full rounded-none border-0 shadow-none ring-0 sm:rounded-3xl sm:border sm:border-white/[0.09] sm:shadow-[0_28px_90px_-28px_rgba(0,0,0,0.92)] sm:ring-1 sm:ring-white/[0.06]"
+      return [base, chrome, containerClassName].filter(Boolean).join(" ")
+    }
+    const chrome =
+      "snap-start rounded-3xl border border-white/[0.09] shadow-[0_28px_90px_-28px_rgba(0,0,0,0.92)] ring-1 ring-white/[0.06]"
+    const sizing =
+      containerClassName ?? "min-h-[var(--ts-shorts-viewport-h)] h-[var(--ts-shorts-viewport-h)]"
+    return [base, chrome, sizing].join(" ")
+  }, [edgeToEdge, containerClassName])
 
   return (
     <div className={containerClass}>
@@ -784,11 +907,12 @@ function ShortVideoCardComponent({
         <video
           ref={videoRef}
           src={item.videoUrl}
-          className="h-full w-full object-cover transition-opacity duration-200"
-          style={{ opacity: isActive ? 1 : 0.94 }}
+          className="h-full w-full object-cover transition-opacity duration-300 ease-out"
+          style={{ opacity: isActive ? 1 : 0.92 }}
           playsInline
           muted={muted}
           preload={shouldPreload ? "auto" : "metadata"}
+          {...(isActive ? { fetchPriority: "high" as const } : shouldPreload ? { fetchPriority: "low" as const } : {})}
           onLoadedData={() => setMediaReady(true)}
           onCanPlay={() => setMediaReady(true)}
           onError={() => {
@@ -800,13 +924,14 @@ function ShortVideoCardComponent({
             void reportWatchSession()
             onEnded?.()
           }}
-          onPointerDown={onPressStart}
-          onPointerUp={onPressEnd}
-          onPointerCancel={onPressEnd}
-          onPointerLeave={onPressEnd}
+          onPointerDown={onVideoPointerDown}
+          onPointerMove={onVideoPointerMove}
+          onPointerUp={onVideoPointerUpLeave}
+          onPointerCancel={onVideoPointerUpLeave}
+          onPointerLeave={onVideoPointerUpLeave}
           onClick={onVideoTap}
           onDoubleClick={onVideoDoubleClick}
-          aria-label={`Short by @${item.user.handle}`}
+          aria-label={`Short by @${item.user.handle}. Tap to play or pause; double-tap to like.`}
         />
         </>
       )}
@@ -824,27 +949,84 @@ function ShortVideoCardComponent({
         </div>
       )}
 
-      {/* Progress bar (hide when video error) */}
+      {/* Minimal progress (thin; no extra listeners) */}
       {!videoError && (
-        <div className="pointer-events-none absolute bottom-0 left-0 right-0 h-1 bg-white/10">
+        <div className="pointer-events-none absolute bottom-0 left-0 right-0 z-[16] h-[2px] bg-black/40">
           <div
-            className="h-full bg-[var(--ts-accent)] transition-[width] duration-150"
+            className="h-full bg-white/75 transition-[width] duration-100 ease-linear"
             style={{ width: `${Math.min(100, Math.max(0, progress * 100))}%` }}
           />
         </div>
       )}
 
-      {/* Heart animation (double-tap) */}
-      {showHeart && (
-        <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-          <span className="text-7xl opacity-0 [animation:tsHeart_520ms_ease-out_forwards]">❤️</span>
+      {/* Paused state hint (active slide only; tap-to-play still on video) */}
+      {!videoError && isActive && mediaReady && !playing ? (
+        <div
+          className="pointer-events-none absolute inset-0 z-[12] flex items-center justify-center"
+          aria-hidden
+        >
+          <div className="rounded-full bg-black/30 p-4 ring-1 ring-white/12 backdrop-blur-[2px] sm:p-5">
+            <FaPlay className="ml-0.5 h-9 w-9 text-white/90 sm:h-10 sm:w-10" aria-hidden />
+          </div>
         </div>
-      )}
+      ) : null}
+
+      {/* Auto-hide play/pause + mute (mobile-first hit targets) */}
+      {!videoError && isActive ? (
+        <div
+          className={[
+            "absolute inset-x-0 z-[15] flex justify-center px-3",
+            "bottom-[max(0.5rem,env(safe-area-inset-bottom,0px))] mb-[3px]",
+            "transition-opacity duration-300 ease-out",
+            showPlaybackChrome ? "pointer-events-auto opacity-100" : "pointer-events-none opacity-0",
+          ].join(" ")}
+        >
+          <div className="flex items-center gap-2 rounded-full border border-white/[0.12] bg-black/50 px-2 py-1.5 shadow-lg backdrop-blur-md ring-1 ring-white/[0.06]">
+            <motion.button
+              type="button"
+              onClick={onPlayPauseControlClick}
+              whileTap={reduceMotion ? undefined : { scale: 0.92, opacity: 0.93 }}
+              transition={reduceMotion ? { duration: 0.01 } : instantTapSpring}
+              className="flex h-11 min-w-11 touch-manipulation items-center justify-center rounded-full bg-white/10 text-white transition-colors hover:bg-white/16 active:bg-white/22 ts-focus-ring"
+              aria-label={playing ? "Pause" : "Play"}
+            >
+              {playing ? (
+                <FaPause className="h-4 w-4" aria-hidden />
+              ) : (
+                <FaPlay className="ml-0.5 h-4 w-4" aria-hidden />
+              )}
+            </motion.button>
+            <motion.button
+              type="button"
+              onClick={onMuteControlClick}
+              whileTap={reduceMotion ? undefined : { scale: 0.92, opacity: 0.93 }}
+              transition={reduceMotion ? { duration: 0.01 } : instantTapSpring}
+              className="flex h-11 min-w-11 touch-manipulation items-center justify-center rounded-full bg-white/10 text-white transition-colors hover:bg-white/16 active:bg-white/22 ts-focus-ring"
+              aria-label={muted ? "Unmute" : "Mute"}
+            >
+              {muted ? (
+                <FaVolumeMute className="h-4 w-4" aria-hidden />
+              ) : (
+                <FaVolumeUp className="h-4 w-4" aria-hidden />
+              )}
+            </motion.button>
+          </div>
+        </div>
+      ) : null}
+
+      {/* Double-tap like — Framer burst (keyed for rapid repeats) */}
+      {heartBurstKey !== null ? (
+        <ShortsHeartBurst
+          key={heartBurstKey}
+          burstId={heartBurstKey}
+          onComplete={onHeartBurstComplete}
+        />
+      ) : null}
 
       {/* Mute / Unmute icon (visible on tap, then fades) */}
       <div
         className={[
-          "pointer-events-none absolute left-1/2 top-1/2 z-10 -translate-x-1/2 -translate-y-1/2 rounded-full bg-black/50 p-4 transition-opacity duration-300",
+          "pointer-events-none absolute left-1/2 top-1/2 z-[18] -translate-x-1/2 -translate-y-1/2 rounded-full bg-black/50 p-4 transition-opacity duration-300",
           showMuteIcon ? "opacity-100" : "opacity-0",
         ].join(" ")}
         aria-hidden
@@ -859,14 +1041,16 @@ function ShortVideoCardComponent({
       {/* WALLET / GIFTS — floating tip UI for this `videoId` */}
       <TipVideoGiftOverlay videoId={item.id} />
 
-      {/* TikTok-style: only show hint while muted; tap video anywhere to toggle */}
+      {/* Muted hint — sound via control pill or long-press on video */}
       {muted ? (
-        <div className="pointer-events-none absolute left-4 top-4 flex max-w-[min(100%,18rem)] flex-col gap-1 rounded-2xl bg-black/55 px-3.5 py-2.5 text-left ring-1 ring-white/15 backdrop-blur-sm">
-          <div className="flex items-center gap-2 text-xs font-bold text-white">
-            <FaVolumeMute className="h-4 w-4 shrink-0" aria-hidden />
+        <div className="pointer-events-none absolute left-3 top-3 z-[13] flex max-w-[min(100%,17rem)] flex-col gap-1 rounded-2xl bg-black/50 px-3 py-2 text-left ring-1 ring-white/12 backdrop-blur-sm sm:left-4 sm:px-3.5 sm:py-2.5">
+          <div className="flex items-center gap-2 text-[11px] font-bold text-white sm:text-xs">
+            <FaVolumeMute className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" aria-hidden />
             <span>Sound off</span>
           </div>
-          <p className="text-[11px] font-medium leading-snug text-white/85">Tap video to turn sound on</p>
+          <p className="text-[10px] font-medium leading-snug text-white/80 sm:text-[11px]">
+            Tap: play/pause · Bar: sound · Double-tap: like · Long-press: sound
+          </p>
         </div>
       ) : null}
 
@@ -875,15 +1059,6 @@ function ShortVideoCardComponent({
           AI Generated
         </div>
       ) : null}
-
-      <style>{`
-        @keyframes tsHeart {
-          0% { transform: scale(0.6); opacity: 0; }
-          20% { opacity: 1; }
-          60% { transform: scale(1.15); opacity: 1; }
-          100% { transform: scale(1.5); opacity: 0; }
-        }
-      `}</style>
 
       {/* UI OVERLAY (continued) — creator row, caption, music; top-supporter chip uses WALLET data */}
       <div className="pointer-events-none absolute bottom-6 left-4 right-[4.75rem] max-w-[min(100%,calc(100%-5.5rem))]">
@@ -973,37 +1148,20 @@ function ShortVideoCardComponent({
         </div>
       ) : null}
 
-      {/* COMMENTS — inline quick composer + modal */}
-      {quickCommentOpen ? (
-        <div className="absolute bottom-24 left-4 right-4 z-[25] rounded-2xl border border-white/15 bg-black/75 p-2 backdrop-blur">
-          <div className="flex items-center gap-2">
-            <input
-              value={quickCommentDraft}
-              onChange={(e) => setQuickCommentDraft(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") void submitQuickComment()
-              }}
-              placeholder="Quick comment..."
-              className="w-full rounded-xl bg-white/10 px-3 py-2 text-sm text-white placeholder:text-white/45 focus:outline-none"
-            />
-            <button
-              type="button"
-              onClick={() => void submitQuickComment()}
-              disabled={quickCommentSubmitting}
-              className="rounded-xl bg-[var(--ts-accent-2)] px-3 py-2 text-xs font-semibold text-white disabled:opacity-60"
-            >
-              Send
-            </button>
-          </div>
-        </div>
-      ) : null}
-
       <CommentsModal
         open={commentsOpen}
         onClose={handleCloseComments}
         caption={item.caption}
         initialComments={commentsList}
         onAddComment={addComment}
+      />
+
+      <ShortsShareSheet
+        open={shareOpen}
+        onClose={handleCloseShare}
+        url={shareUrl}
+        title={item.caption || "TalentStar"}
+        caption={item.caption}
       />
     </div>
   )

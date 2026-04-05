@@ -54,7 +54,7 @@ export default function ProfileMenu({ onClose }: { onClose: () => void }) {
             }
           >
             {busy ? (
-              <span className="h-6 w-6 rounded-full bg-white/20 animate-pulse" aria-hidden />
+              <span className="h-6 w-6 rounded-full ts-skeleton ring-1 ring-[var(--ts-border-card)]" aria-hidden />
             ) : !user?.picture ? (
               initials
             ) : (
@@ -65,14 +65,14 @@ export default function ProfileMenu({ onClose }: { onClose: () => void }) {
         <div className="min-w-0 flex-1 space-y-1.5">
           <div className="min-h-5">
             {busy ? (
-              <div className="h-4 w-[70%] max-w-[140px] rounded bg-white/15 animate-pulse" aria-hidden />
+              <div className="h-4 w-[70%] max-w-[140px] rounded ts-skeleton" aria-hidden />
             ) : (
               <div className="truncate text-sm font-semibold text-white">{titleLine}</div>
             )}
           </div>
           <div className="min-h-4">
             {busy ? (
-              <div className="h-3 w-[55%] max-w-[100px] rounded bg-white/10 animate-pulse" aria-hidden />
+              <div className="h-3 w-[55%] max-w-[100px] rounded ts-skeleton" aria-hidden />
             ) : (
               <div className="truncate text-[11px] text-white/45">{subtitleLine}</div>
             )}

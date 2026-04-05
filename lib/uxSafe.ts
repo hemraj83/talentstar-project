@@ -146,3 +146,10 @@ export function safePlayMediaVoid(
 ): void {
   void safePlayMedia(el, opts)
 }
+
+/** Vertical short-feed scroll: respect reduced motion; optional instant (e.g. wheel). */
+export function scrollBehaviorForFeed(opts?: { instant?: boolean }): ScrollBehavior {
+  if (opts?.instant) return "auto"
+  if (typeof window === "undefined") return "auto"
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"
+}

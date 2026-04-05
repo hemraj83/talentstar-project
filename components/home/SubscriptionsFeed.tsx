@@ -17,12 +17,12 @@ function VideoGridSkeleton() {
     <div className={homeVideoGridClass}>
       {Array.from({ length: 6 }).map((_, i) => (
         <div key={`sk-${i}`} className="space-y-3">
-          <div className="aspect-video w-full overflow-hidden rounded-xl ts-skeleton-shimmer ring-1 ring-white/10" />
+          <div className="aspect-video w-full overflow-hidden rounded-xl ts-skeleton ring-1 ring-[var(--ts-border-card)]" />
           <div className="flex gap-3">
-            <div className="h-9 w-9 shrink-0 rounded-full ts-skeleton-shimmer ring-1 ring-white/10" />
+            <div className="h-9 w-9 shrink-0 rounded-full ts-skeleton ring-1 ring-[var(--ts-border-card)]" />
             <div className="min-w-0 flex-1 space-y-2">
-              <div className="h-4 w-[88%] rounded ts-skeleton-shimmer" />
-              <div className="h-3 w-1/2 rounded ts-skeleton-shimmer" />
+              <div className="h-4 w-[88%] rounded ts-skeleton" />
+              <div className="h-3 w-1/2 rounded ts-skeleton" />
             </div>
           </div>
         </div>

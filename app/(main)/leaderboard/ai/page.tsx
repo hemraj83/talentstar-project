@@ -11,8 +11,12 @@ import {
   buildAiCreatorLeaderboard,
   filterAiGeneratedVideos,
 } from "@/lib/aiLeaderboard"
+import AiTalentMatchSection from "@/components/AiTalentMatchSection"
 import ImageWithFallback from "@/components/ui/ImageWithFallback"
 import MediumVideoCard from "@/components/home/MediumVideoCard"
+
+const ghostNavLinkClass =
+  "rounded-xl bg-white/5 px-4 py-2 text-sm font-semibold text-white ring-1 ring-white/10 transition hover:bg-white/10 ts-focus-ring"
 
 export default async function AiCreatorLeaderboardPage() {
   const uploads = await getUploads()
@@ -49,20 +53,16 @@ export default async function AiCreatorLeaderboardPage() {
           >
             AI Creator Studio
           </Link>
-          <Link
-            href="/limitless-leaderboard"
-            className="rounded-xl bg-white/5 px-4 py-2 text-sm font-semibold text-white ring-1 ring-white/10 transition hover:bg-white/10 ts-focus-ring"
-          >
+          <Link href="/limitless-leaderboard" className={ghostNavLinkClass}>
             Limitless leaderboard
           </Link>
-          <Link
-            href="/"
-            className="rounded-xl bg-white/5 px-4 py-2 text-sm font-semibold text-white ring-1 ring-white/10 transition hover:bg-white/10 ts-focus-ring"
-          >
+          <Link href="/" className={ghostNavLinkClass}>
             Home
           </Link>
         </div>
       </div>
+
+      <AiTalentMatchSection />
 
       <section className="space-y-4">
         <h2 className="text-lg font-bold text-white">Top AI creators</h2>

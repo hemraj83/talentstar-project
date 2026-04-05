@@ -164,15 +164,23 @@ export default function ProfileClient({ username }: Props) {
     return (
       <div className="ts-card rounded-3xl p-6">
         <div className="flex items-center gap-4">
-          <div className="h-20 w-20 rounded-full bg-white/10" />
+          <div className="h-20 w-20 shrink-0 rounded-full ts-skeleton ring-1 ring-[var(--ts-border-card)]" />
           <div className="flex-1 space-y-2">
-            <div className="h-5 w-48 rounded bg-white/10" />
-            <div className="h-4 w-64 rounded bg-white/5" />
+            <div className="h-5 w-48 max-w-full rounded ts-skeleton" />
+            <div className="h-4 w-64 max-w-full rounded ts-skeleton" />
           </div>
         </div>
         <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
           {[0, 1, 2, 3].map((k) => (
-            <div key={k} className="h-16 rounded-2xl bg-white/5" />
+            <div key={k} className="h-16 rounded-2xl ts-skeleton ring-1 ring-[var(--ts-border-card)]" />
+          ))}
+        </div>
+        <div className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+          {[0, 1, 2, 3, 4, 5].map((k) => (
+            <div key={k} className="space-y-2">
+              <div className="aspect-video w-full overflow-hidden rounded-xl ts-skeleton ring-1 ring-[var(--ts-border-card)]" />
+              <div className="h-3 w-3/4 rounded ts-skeleton" />
+            </div>
           ))}
         </div>
       </div>

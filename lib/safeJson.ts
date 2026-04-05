@@ -94,6 +94,23 @@ export async function safeWrite(filePath: string, data: unknown): Promise<void> 
   })
 }
 
+/** Cap timestamped copies per JSON file to avoid unbounded disk growth under load. */
+const MAX_TIMESTAMPED_JSON_BACKUPS = 5
+
+async function pruneExcessTimestampedBackups(filePath: string): Promise<void> {
+  const dir = path.dirname(filePath)
+  const base = path.basename(filePath)
+  const prefix = `${base}.bak.`
+  try {
+    const files = await fs.readdir(dir)
+    const dated = files.filter((f) => f.startsWith(prefix)).sort()
+    const toRemove = dated.slice(0, Math.max(0, dated.length - MAX_TIMESTAMPED_JSON_BACKUPS))
+    await Promise.all(toRemove.map((f) => fs.unlink(path.join(dir, f)).catch(() => {})))
+  } catch {
+    /* ignore */
+  }
+}
+
 async function createWriteBackup(filePath: string): Promise<void> {
   try {
     const stat = await fs.stat(filePath).catch(() => null)
@@ -103,8 +120,9 @@ async function createWriteBackup(filePath: string): Promise<void> {
     const timestampedBackupPath = `${filePath}.bak.${stamp}`
     // Stable backup path required for corruption recovery.
     await fs.copyFile(filePath, stableBackupPath).catch(() => {})
-    // Timestamped backup for historical debugging.
+    // Timestamped backup for debugging; pruned to MAX_TIMESTAMPED_JSON_BACKUPS per file.
     await fs.copyFile(filePath, timestampedBackupPath).catch(() => {})
+    await pruneExcessTimestampedBackups(filePath)
   } catch (e) {
     logError(e, { category: "json", filePath, message: "Failed to create pre-write backup" })
   }

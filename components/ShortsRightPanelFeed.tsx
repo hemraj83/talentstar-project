@@ -38,7 +38,7 @@ export default function ShortsRightPanelFeed({ items }: { items: ShortVideo[] })
       className="h-[620px] w-full snap-y snap-mandatory overflow-y-auto overscroll-contain rounded-3xl border border-white/10 bg-black/30 shadow-[0_20px_80px_rgba(0,0,0,0.6)] ts-scrollbar"
     >
       {items.map((it, idx) => (
-        <div key={it.id} data-short-idx={idx}>
+        <div key={it.id} data-short-idx={idx} className="snap-start snap-always shrink-0">
           <ShortVideoCard
             item={it}
             isActive={idx === activeIndex}

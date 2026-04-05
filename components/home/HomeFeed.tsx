@@ -11,7 +11,6 @@ import type { HomePageData } from "@/modules/feed/loadHomeData"
 import { normalizeTalentVideo, normalizeTalentVideos } from "@/lib/normalizeTalentVideo"
 import { videos as fallbackStaticVideos } from "@/data/videos"
 import MediumVideoCard from "@/components/home/MediumVideoCard"
-import RightWidgets from "@/components/home/RightWidgets"
 import StaggerGrid from "@/components/motion/StaggerGrid"
 import {
   HomeSection,
@@ -20,15 +19,20 @@ import {
 } from "@/components/home/HomeSection"
 import FeaturedGrid from "@/components/home/FeaturedGrid"
 import HeroSpotlight from "@/components/home/HeroSpotlight"
-import FeaturedInspiringRow from "@/components/home/FeaturedInspiringRow"
+const RightWidgets = dynamic(() => import("@/components/home/RightWidgets"), {
+  loading: () => <div className="min-h-[200px] rounded-2xl ts-skeleton ring-1 ring-[var(--ts-border-card)]" />,
+})
+const FeaturedInspiringRow = dynamic(() => import("@/components/home/FeaturedInspiringRow"), {
+  loading: () => <div className="h-28 w-full rounded-2xl ts-skeleton ring-1 ring-[var(--ts-border-card)]" />,
+})
 const LiveNowRow = dynamic(() => import("@/components/home/LiveNowRow"), {
-  loading: () => <div className="h-48 rounded-2xl ts-skeleton-shimmer" />,
+  loading: () => <div className="h-48 rounded-2xl ts-skeleton ring-1 ring-[var(--ts-border-card)]" />,
 })
 const CompetitionBattlesRow = dynamic(() => import("@/components/home/CompetitionBattlesRow"), {
-  loading: () => <div className="h-48 rounded-2xl ts-skeleton-shimmer" />,
+  loading: () => <div className="h-48 rounded-2xl ts-skeleton ring-1 ring-[var(--ts-border-card)]" />,
 })
 const HomeFeedBottomRows = dynamic(() => import("@/components/home/HomeFeedBottomRows"), {
-  loading: () => <div className="h-96 rounded-2xl ts-skeleton-shimmer" />,
+  loading: () => <div className="h-96 rounded-2xl ts-skeleton ring-1 ring-[var(--ts-border-card)]" />,
 })
 
 const ROW_VIDEOS = 6
@@ -38,12 +42,12 @@ function VideoGridSkeleton() {
     <div className={homeVideoGridClass}>
       {Array.from({ length: ROW_VIDEOS }).map((_, i) => (
         <div key={`sk-${i}`} className="space-y-3">
-          <div className="aspect-video w-full overflow-hidden rounded-xl ts-skeleton-shimmer ring-1 ring-white/10" />
+          <div className="aspect-video w-full overflow-hidden rounded-xl ts-skeleton ring-1 ring-[var(--ts-border-card)]" />
           <div className="flex gap-3">
-            <div className="h-9 w-9 shrink-0 rounded-full ts-skeleton-shimmer ring-1 ring-white/10" />
+            <div className="h-9 w-9 shrink-0 rounded-full ts-skeleton ring-1 ring-[var(--ts-border-card)]" />
             <div className="min-w-0 flex-1 space-y-2">
-              <div className="h-4 w-[88%] rounded ts-skeleton-shimmer" />
-              <div className="h-3 w-1/2 rounded ts-skeleton-shimmer" />
+              <div className="h-4 w-[88%] rounded ts-skeleton" />
+              <div className="h-3 w-1/2 rounded ts-skeleton" />
             </div>
           </div>
         </div>
