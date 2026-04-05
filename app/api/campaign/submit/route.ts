@@ -7,17 +7,20 @@ import {
   createSubmission,
 } from "@/lib/campaignStore"
 import { getVideoByIdOrUpload } from "@/lib/uploads"
+import { requireAuthenticatedUser } from "@/lib/auth/getAuthenticatedUser"
+import { parseJsonBody } from "@/lib/api/parseJsonBody"
+import { campaignSubmitSchema } from "@/lib/schemas/campaignMutations"
 
 export async function POST(request: Request) {
   try {
-    const body = (await request.json()) as { campaignId?: string; creatorId?: string; videoId?: string }
-    const campaignId = String(body.campaignId ?? "").trim()
-    const creatorId = String(body.creatorId ?? "").trim()
-    const videoId = String(body.videoId ?? "").trim()
+    const auth = await requireAuthenticatedUser(request)
+    if (auth instanceof Response) return auth
+    const creatorId = auth.userId
 
-    if (!campaignId) return apiError("campaignId is required", 400)
-    if (!creatorId) return apiError("creatorId is required", 400)
-    if (!videoId) return apiError("videoId is required", 400)
+    const parsed = await parseJsonBody(request, campaignSubmitSchema)
+    if (!parsed.ok) return parsed.response
+
+    const { campaignId, videoId } = parsed.data
 
     const campaign = await getCampaign(campaignId)
     if (!campaign) return apiError("Campaign not found", 404)

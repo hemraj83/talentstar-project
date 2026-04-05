@@ -2178,6 +2178,303 @@
         "completed": false,
         "skipped": true,
         "watchedAtISO": "2026-03-26T10:59:19.125Z"
+      },
+      {
+        "videoId": "v8",
+        "category": "singing",
+        "watchTimeSeconds": 0,
+        "durationSeconds": 54,
+        "completed": false,
+        "skipped": true,
+        "watchedAtISO": "2026-04-05T11:48:33.657Z"
+      },
+      {
+        "videoId": "v8",
+        "category": "singing",
+        "watchTimeSeconds": 0,
+        "durationSeconds": 54,
+        "completed": false,
+        "skipped": true,
+        "watchedAtISO": "2026-04-05T11:48:33.661Z"
+      },
+      {
+        "videoId": "v3",
+        "category": "dance",
+        "watchTimeSeconds": 0,
+        "durationSeconds": 42,
+        "completed": false,
+        "skipped": true,
+        "watchedAtISO": "2026-04-05T11:48:33.664Z"
+      },
+      {
+        "videoId": "v3",
+        "category": "dance",
+        "watchTimeSeconds": 0,
+        "durationSeconds": 42,
+        "completed": false,
+        "skipped": true,
+        "watchedAtISO": "2026-04-05T11:48:33.670Z"
+      },
+      {
+        "videoId": "v8",
+        "category": "singing",
+        "watchTimeSeconds": 0,
+        "durationSeconds": 54,
+        "completed": false,
+        "skipped": true,
+        "watchedAtISO": "2026-04-05T11:48:33.679Z"
+      },
+      {
+        "videoId": "v3",
+        "category": "dance",
+        "watchTimeSeconds": 2.79,
+        "durationSeconds": 648.254694,
+        "completed": false,
+        "skipped": true,
+        "watchedAtISO": "2026-04-05T11:48:35.975Z"
+      },
+      {
+        "videoId": "v8",
+        "category": "singing",
+        "watchTimeSeconds": 1.881,
+        "durationSeconds": 248.058776,
+        "completed": false,
+        "skipped": true,
+        "watchedAtISO": "2026-04-05T11:48:37.850Z"
+      },
+      {
+        "videoId": "v3",
+        "category": "dance",
+        "watchTimeSeconds": 1.199,
+        "durationSeconds": 648.254694,
+        "completed": false,
+        "skipped": true,
+        "watchedAtISO": "2026-04-05T11:48:39.071Z"
+      },
+      {
+        "videoId": "v8",
+        "category": "singing",
+        "watchTimeSeconds": 0.022,
+        "durationSeconds": 248.058776,
+        "completed": false,
+        "skipped": true,
+        "watchedAtISO": "2026-04-05T11:48:39.090Z"
+      },
+      {
+        "videoId": "v3",
+        "category": "dance",
+        "watchTimeSeconds": 0.078,
+        "durationSeconds": 648.254694,
+        "completed": false,
+        "skipped": true,
+        "watchedAtISO": "2026-04-05T11:48:39.236Z"
+      },
+      {
+        "videoId": "v8",
+        "category": "singing",
+        "watchTimeSeconds": 0.479,
+        "durationSeconds": 248.058776,
+        "completed": false,
+        "skipped": true,
+        "watchedAtISO": "2026-04-05T11:48:39.619Z"
+      },
+      {
+        "videoId": "v3",
+        "category": "dance",
+        "watchTimeSeconds": 5.649,
+        "durationSeconds": 648.254694,
+        "completed": false,
+        "skipped": false,
+        "watchedAtISO": "2026-04-05T11:48:45.271Z"
+      },
+      {
+        "videoId": "v8",
+        "category": "singing",
+        "watchTimeSeconds": 2.666,
+        "durationSeconds": 248.058776,
+        "completed": false,
+        "skipped": true,
+        "watchedAtISO": "2026-04-05T11:48:47.946Z"
+      },
+      {
+        "videoId": "v3",
+        "category": "dance",
+        "watchTimeSeconds": 10.2,
+        "durationSeconds": 648.254694,
+        "completed": false,
+        "skipped": false,
+        "watchedAtISO": "2026-04-05T11:48:58.162Z"
+      },
+      {
+        "videoId": "v3",
+        "category": "dance",
+        "watchTimeSeconds": 0,
+        "durationSeconds": 42,
+        "completed": false,
+        "skipped": true,
+        "watchedAtISO": "2026-04-05T11:48:58.253Z"
+      },
+      {
+        "videoId": "v8",
+        "category": "singing",
+        "watchTimeSeconds": 0,
+        "durationSeconds": 54,
+        "completed": false,
+        "skipped": true,
+        "watchedAtISO": "2026-04-05T11:48:58.277Z"
+      },
+      {
+        "videoId": "v8",
+        "category": "singing",
+        "watchTimeSeconds": 12.755,
+        "durationSeconds": 248.058776,
+        "completed": false,
+        "skipped": false,
+        "watchedAtISO": "2026-04-05T11:49:10.904Z"
+      },
+      {
+        "videoId": "v3",
+        "category": "dance",
+        "watchTimeSeconds": 1.16,
+        "durationSeconds": 648.254694,
+        "completed": false,
+        "skipped": true,
+        "watchedAtISO": "2026-04-05T11:49:12.090Z"
+      },
+      {
+        "videoId": "v3",
+        "category": "dance",
+        "watchTimeSeconds": 0,
+        "durationSeconds": 42,
+        "completed": false,
+        "skipped": true,
+        "watchedAtISO": "2026-04-05T11:49:12.101Z"
+      },
+      {
+        "videoId": "v8",
+        "category": "singing",
+        "watchTimeSeconds": 0,
+        "durationSeconds": 54,
+        "completed": false,
+        "skipped": true,
+        "watchedAtISO": "2026-04-05T11:49:12.109Z"
+      },
+      {
+        "videoId": "v8",
+        "category": "singing",
+        "watchTimeSeconds": 6.973000000000001,
+        "durationSeconds": 248.058776,
+        "completed": false,
+        "skipped": false,
+        "watchedAtISO": "2026-04-05T11:49:19.022Z"
+      },
+      {
+        "videoId": "v8",
+        "category": "singing",
+        "watchTimeSeconds": 0,
+        "durationSeconds": 54,
+        "completed": false,
+        "skipped": true,
+        "watchedAtISO": "2026-04-05T11:51:25.253Z"
+      },
+      {
+        "videoId": "v3",
+        "category": "dance",
+        "watchTimeSeconds": 0,
+        "durationSeconds": 42,
+        "completed": false,
+        "skipped": true,
+        "watchedAtISO": "2026-04-05T11:51:25.267Z"
+      },
+      {
+        "videoId": "v8",
+        "category": "singing",
+        "watchTimeSeconds": 0,
+        "durationSeconds": 54,
+        "completed": false,
+        "skipped": true,
+        "watchedAtISO": "2026-04-05T11:51:25.324Z"
+      },
+      {
+        "videoId": "v3",
+        "category": "dance",
+        "watchTimeSeconds": 0,
+        "durationSeconds": 42,
+        "completed": false,
+        "skipped": true,
+        "watchedAtISO": "2026-04-05T11:51:25.340Z"
+      },
+      {
+        "videoId": "v8",
+        "category": "singing",
+        "watchTimeSeconds": 0,
+        "durationSeconds": 54,
+        "completed": false,
+        "skipped": true,
+        "watchedAtISO": "2026-04-05T11:51:25.349Z"
+      },
+      {
+        "videoId": "v3",
+        "category": "dance",
+        "watchTimeSeconds": 2.392,
+        "durationSeconds": 648.254694,
+        "completed": false,
+        "skipped": true,
+        "watchedAtISO": "2026-04-05T11:51:27.633Z"
+      },
+      {
+        "videoId": "v8",
+        "category": "singing",
+        "watchTimeSeconds": 1.898,
+        "durationSeconds": 54,
+        "completed": false,
+        "skipped": true,
+        "watchedAtISO": "2026-04-05T11:51:29.524Z"
+      },
+      {
+        "videoId": "v8",
+        "category": "singing",
+        "watchTimeSeconds": 0,
+        "durationSeconds": 248.058776,
+        "completed": false,
+        "skipped": true,
+        "watchedAtISO": "2026-04-05T12:07:05.836Z"
+      },
+      {
+        "videoId": "v3",
+        "category": "dance",
+        "watchTimeSeconds": 0,
+        "durationSeconds": 42,
+        "completed": false,
+        "skipped": true,
+        "watchedAtISO": "2026-04-05T12:07:05.842Z"
+      },
+      {
+        "videoId": "v8",
+        "category": "singing",
+        "watchTimeSeconds": 0,
+        "durationSeconds": 54,
+        "completed": false,
+        "skipped": true,
+        "watchedAtISO": "2026-04-05T12:07:05.849Z"
+      },
+      {
+        "videoId": "v3",
+        "category": "dance",
+        "watchTimeSeconds": 0,
+        "durationSeconds": 42,
+        "completed": false,
+        "skipped": true,
+        "watchedAtISO": "2026-04-05T12:07:05.916Z"
+      },
+      {
+        "videoId": "v8",
+        "category": "singing",
+        "watchTimeSeconds": 0,
+        "durationSeconds": 54,
+        "completed": false,
+        "skipped": true,
+        "watchedAtISO": "2026-04-05T12:07:05.963Z"
       }
     ],
     "recentSessionCategories": [
@@ -2219,6 +2516,114 @@
     "recentSessionCategories": [
       "dance",
       "dance",
+      "dance"
+    ]
+  },
+  "xqOlvp93KcVMLcSN3JPadTyuwZg2": {
+    "entries": [
+      {
+        "videoId": "v8",
+        "category": "singing",
+        "watchTimeSeconds": 0,
+        "durationSeconds": 54,
+        "completed": false,
+        "skipped": true,
+        "watchedAtISO": "2026-04-05T12:39:13.292Z"
+      },
+      {
+        "videoId": "v3",
+        "category": "dance",
+        "watchTimeSeconds": 0,
+        "durationSeconds": 42,
+        "completed": false,
+        "skipped": true,
+        "watchedAtISO": "2026-04-05T12:39:13.302Z"
+      },
+      {
+        "videoId": "v8",
+        "category": "singing",
+        "watchTimeSeconds": 0,
+        "durationSeconds": 54,
+        "completed": false,
+        "skipped": true,
+        "watchedAtISO": "2026-04-05T12:39:13.311Z"
+      },
+      {
+        "videoId": "v3",
+        "category": "dance",
+        "watchTimeSeconds": 0,
+        "durationSeconds": 42,
+        "completed": false,
+        "skipped": true,
+        "watchedAtISO": "2026-04-05T12:39:13.322Z"
+      },
+      {
+        "videoId": "v8",
+        "category": "singing",
+        "watchTimeSeconds": 0,
+        "durationSeconds": 54,
+        "completed": false,
+        "skipped": true,
+        "watchedAtISO": "2026-04-05T12:39:13.335Z"
+      },
+      {
+        "videoId": "v8",
+        "category": "singing",
+        "watchTimeSeconds": 0,
+        "durationSeconds": 54,
+        "completed": false,
+        "skipped": true,
+        "watchedAtISO": "2026-04-05T13:13:57.560Z"
+      },
+      {
+        "videoId": "v3",
+        "category": "dance",
+        "watchTimeSeconds": 0,
+        "durationSeconds": 42,
+        "completed": false,
+        "skipped": true,
+        "watchedAtISO": "2026-04-05T13:13:57.613Z"
+      },
+      {
+        "videoId": "v3",
+        "category": "dance",
+        "watchTimeSeconds": 13.076,
+        "durationSeconds": 648.254694,
+        "completed": false,
+        "skipped": false,
+        "watchedAtISO": "2026-04-05T13:14:09.973Z"
+      },
+      {
+        "videoId": "v8",
+        "category": "singing",
+        "watchTimeSeconds": 0,
+        "durationSeconds": 54,
+        "completed": false,
+        "skipped": true,
+        "watchedAtISO": "2026-04-05T13:14:10.300Z"
+      },
+      {
+        "videoId": "v8",
+        "category": "singing",
+        "watchTimeSeconds": 3.406,
+        "durationSeconds": 248.058776,
+        "completed": false,
+        "skipped": true,
+        "watchedAtISO": "2026-04-05T13:14:13.345Z"
+      },
+      {
+        "videoId": "v3",
+        "category": "dance",
+        "watchTimeSeconds": 0,
+        "durationSeconds": 42,
+        "completed": false,
+        "skipped": true,
+        "watchedAtISO": "2026-04-05T13:14:13.593Z"
+      }
+    ],
+    "recentSessionCategories": [
+      "singing",
+      "singing",
       "dance"
     ]
   }

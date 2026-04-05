@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useMemo, useState } from "react"
+import { useCallback, useEffect, useMemo, useState } from "react"
 import Link from "next/link"
 import dynamic from "next/dynamic"
 import type { TalentVideo } from "@/lib/types"
@@ -78,6 +78,10 @@ export default function HomeFeed({ initialData }: Props) {
   const [miniVideo, setMiniVideo] = useState<TalentVideo | null>(null)
   const [showMiniPlayer, setShowMiniPlayer] = useState(false)
   const [showHero, setShowHero] = useState(false)
+  const [feedTab, setFeedTab] = useState<"forYou" | "following">("forYou")
+  const [followingVideos, setFollowingVideos] = useState<TalentVideo[]>([])
+  const [followingOffset, setFollowingOffset] = useState<number | null>(0)
+  const [followingLoading, setFollowingLoading] = useState(false)
 
   /** STEP 2: merge SSR lists; dedupe by id so overlapping ranked/trending entries don’t duplicate React keys. */
   const allVideos = useMemo((): TalentVideo[] => {
@@ -162,13 +166,6 @@ export default function HomeFeed({ initialData }: Props) {
   }, [finalVideos, recommendedRowVideos])
 
   useEffect(() => {
-    if (process.env.NODE_ENV !== "development") return
-    console.log("SSR videos:", (rankedAll || []).length)
-    console.log("API videos:", homeOrdered.length)
-    console.log("Final videos:", finalVideos.length)
-  }, [rankedAll, homeOrdered.length, finalVideos.length])
-
-  useEffect(() => {
     if (typeof window === "undefined") return
     const onPreviewFocus = (event: Event) => {
       const detail = (event as CustomEvent<{ video?: TalentVideo }>).detail
@@ -198,6 +195,36 @@ export default function HomeFeed({ initialData }: Props) {
 
   const feedBodyEmpty = !loading && finalVideos.length === 0
   const showTrendingRow = finalVideos.length > 0 && trendingRowVideos.length > 0
+  const activeVideos = feedTab === "following" ? followingVideos : finalVideos
+  const feedBodyEmptyActive = !loading && activeVideos.length === 0
+
+  const loadFollowing = useCallback(
+    async (append: boolean) => {
+      if (followingLoading) return
+      const start = append ? followingOffset : 0
+      if (start == null) return
+      setFollowingLoading(true)
+      try {
+        const res = await fetch(`/api/videos/following?limit=12&offset=${start}`, {
+          credentials: CREDENTIALS_INCLUDE,
+        })
+        if (!res.ok) return
+        const data = (await res.json()) as { videos?: TalentVideo[]; nextOffset?: number | null }
+        const incoming = Array.isArray(data.videos) ? data.videos.map(normalizeTalentVideo) : []
+        setFollowingVideos((prev) => (append ? [...prev, ...incoming] : incoming))
+        setFollowingOffset(typeof data.nextOffset === "number" ? data.nextOffset : null)
+      } finally {
+        setFollowingLoading(false)
+      }
+    },
+    [followingLoading, followingOffset],
+  )
+
+  useEffect(() => {
+    if (feedTab !== "following") return
+    if (followingVideos.length > 0) return
+    void loadFollowing(false)
+  }, [feedTab, followingVideos.length, loadFollowing])
 
   return (
     <div className="mx-auto w-full max-w-[1400px]">
@@ -215,7 +242,26 @@ export default function HomeFeed({ initialData }: Props) {
         <FeaturedInspiringRow videos={finalVideos} creatorByIdMap={creatorByIdMap} />
       </HomeSection>
 
-      {feedBodyEmpty ? (
+      <HomeSection>
+        <div className="inline-flex rounded-full border border-white/10 bg-white/[0.02] p-1">
+          <button
+            type="button"
+            onClick={() => setFeedTab("forYou")}
+            className={`rounded-full px-4 py-1.5 text-xs font-semibold transition ${feedTab === "forYou" ? "bg-white text-black" : "text-white/80 hover:text-white"}`}
+          >
+            For You
+          </button>
+          <button
+            type="button"
+            onClick={() => setFeedTab("following")}
+            className={`rounded-full px-4 py-1.5 text-xs font-semibold transition ${feedTab === "following" ? "bg-white text-black" : "text-white/80 hover:text-white"}`}
+          >
+            Following
+          </button>
+        </div>
+      </HomeSection>
+
+      {feedBodyEmptyActive ? (
         <HomeSection>
           <FeedEmptyBanner />
         </HomeSection>
@@ -225,15 +271,19 @@ export default function HomeFeed({ initialData }: Props) {
             <div className="min-w-0 space-y-10 lg:col-span-3">
               <div className="space-y-4">
                 <HomeSectionHeader
-                  emoji="🎬"
-                  title="Recommended Videos"
-                  subtitle="Personalized from your watch history, likes, and follows."
+                  emoji={feedTab === "following" ? "👥" : "🎬"}
+                  title={feedTab === "following" ? "Following Feed" : "Recommended Videos"}
+                  subtitle={
+                    feedTab === "following"
+                      ? "Latest uploads from creators you follow."
+                      : "Personalized from your watch history, likes, and follows."
+                  }
                 />
-                {loading && finalVideos.length === 0 ? (
+                {loading && activeVideos.length === 0 ? (
                   <VideoGridSkeleton />
                 ) : (
                   <StaggerGrid className={homeVideoGridClass} layoutGroupId="home-recommended">
-                    {recommendedRowVideos.map((v, i, arr) => (
+                    {(feedTab === "following" ? activeVideos : recommendedRowVideos).map((v, i, arr) => (
                       <MediumVideoCard
                         key={v.id}
                         video={v}
@@ -242,9 +292,21 @@ export default function HomeFeed({ initialData }: Props) {
                     ))}
                   </StaggerGrid>
                 )}
+                {feedTab === "following" && followingOffset != null ? (
+                  <div className="pt-2">
+                    <button
+                      type="button"
+                      onClick={() => void loadFollowing(true)}
+                      disabled={followingLoading}
+                      className="rounded-lg border border-white/20 bg-white/5 px-4 py-2 text-xs font-semibold text-white/85 hover:bg-white/10 disabled:opacity-70"
+                    >
+                      {followingLoading ? "Loading..." : "Load more"}
+                    </button>
+                  </div>
+                ) : null}
               </div>
 
-              {showTrendingRow ? (
+              {feedTab !== "following" && showTrendingRow ? (
                 <div className="space-y-4">
                   <HomeSectionHeader
                     emoji="📈"
@@ -289,7 +351,7 @@ export default function HomeFeed({ initialData }: Props) {
         <CompetitionBattlesRow />
       </HomeSection>
 
-      {!feedBodyEmpty ? (
+      {!feedBodyEmptyActive ? (
         <HomeFeedBottomRows videos={finalVideos} creatorByIdMap={creatorByIdMap} />
       ) : null}
 

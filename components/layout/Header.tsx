@@ -14,6 +14,7 @@ import {
   FaUpload,
 } from "react-icons/fa"
 import Logo from "@/components/app-shell/Logo"
+import { useAuthOptional } from "@/components/providers/AuthProvider"
 import { useStartPanel } from "@/components/layout/start-panel-context"
 import NotificationBell from "@/components/app-shell/NotificationBell"
 import WalletBadge from "@/components/app-shell/WalletBadge"
@@ -21,8 +22,16 @@ import LocaleSwitcher from "@/components/app-shell/LocaleSwitcher"
 import SmartSearch from "@/components/search/SmartSearch"
 const ProfileMenu = dynamic(() => import("@/components/layout/ProfileMenu"), {
   loading: () => (
-    <div className="w-56 rounded-2xl border border-white/10 bg-[var(--ts-bg-2)]/95 p-4 text-xs text-white/55 shadow-2xl">
-      Loading menu...
+    <div
+      className="w-64 rounded-xl border border-white/10 bg-[var(--ts-bg-2)]/98 p-2 shadow-2xl backdrop-blur-xl"
+      aria-hidden
+    >
+      <div className="h-[4.25rem] animate-pulse rounded-lg bg-white/[0.06]" />
+      <nav className="mt-2 flex flex-col gap-0.5 px-0.5" aria-hidden>
+        {[0, 1, 2, 3].map((k) => (
+          <div key={k} className="h-9 animate-pulse rounded-lg bg-white/[0.05]" />
+        ))}
+      </nav>
     </div>
   ),
 })
@@ -62,10 +71,25 @@ function QuickAction() {
   )
 }
 
+function avatarLabel(name: string | null | undefined, email: string | null | undefined) {
+  const n = (name ?? email ?? "").trim()
+  if (!n) return "TS"
+  const parts = n.split(/\s+/).filter(Boolean)
+  if (parts.length >= 2) return (parts[0]![0]! + parts[1]![0]!).toUpperCase()
+  return n.slice(0, 2).toUpperCase()
+}
+
 export default function Header() {
   const [profileOpen, setProfileOpen] = useState(false)
   const profileRef = useRef<HTMLDivElement | null>(null)
   const { open: startPanelOpen, toggle: toggleStartPanel } = useStartPanel()
+  const auth = useAuthOptional()
+  const user = auth?.user
+  const authBusy = auth?.isLoading ?? true
+  const showPicture = !authBusy && Boolean(user?.picture)
+  const showInitials = !authBusy && Boolean(user) && !user?.picture
+  const avatarText = showInitials ? avatarLabel(user?.name, user?.email) : "TS"
+  const avatarSrLabel = user?.name ?? user?.email ?? "Account"
 
   const closeProfile = useCallback(() => setProfileOpen(false), [])
 
@@ -78,7 +102,7 @@ export default function Header() {
   }, [])
 
   return (
-    <header className="sticky top-0 z-50 overflow-visible border-b border-white/[0.07] bg-[var(--ts-bg)]/82 shadow-[0_18px_45px_-24px_rgba(0,0,0,0.9)] backdrop-blur-xl">
+    <header className="ts-chrome-header sticky top-0 z-50 overflow-visible border-b border-white/[0.08]">
       <div
         className="pointer-events-none absolute inset-x-0 bottom-0 h-px ts-premium-divider"
         aria-hidden
@@ -88,10 +112,10 @@ export default function Header() {
           <button
             type="button"
             onClick={toggleStartPanel}
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--ts-radius)] text-white/85 ring-1 ring-white/10 transition hover:bg-white/10 ts-focus-ring ts-pressable"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--ts-radius)] text-white/90 ring-1 ring-white/[0.1] transition hover:bg-white/[0.08] hover:ring-white/[0.14] ts-focus-ring ts-pressable"
             title="Menu"
             aria-label={startPanelOpen ? "Close menu" : "Open menu"}
-            aria-expanded={startPanelOpen}
+            data-expanded={startPanelOpen ? "true" : "false"}
             aria-controls="start-panel"
           >
             <FaBars className="h-[22px] w-[22px]" aria-hidden />
@@ -139,17 +163,48 @@ export default function Header() {
             <button
               type="button"
               onClick={() => setProfileOpen((o) => !o)}
-              className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-[var(--ts-radius)] bg-white/5 ring-1 ring-white/10 transition hover:bg-white/10 ts-focus-ring ts-pressable"
+              className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-[var(--ts-radius)] bg-white/[0.06] ring-1 ring-white/[0.12] transition hover:bg-white/[0.1] hover:ring-[var(--ts-primary)]/25 ts-focus-ring ts-pressable"
               aria-label="Account menu"
-              aria-expanded={profileOpen}
+              aria-haspopup="menu"
+              data-expanded={profileOpen ? "true" : "false"}
             >
-              <span className="text-sm font-semibold text-white">TS</span>
-            </button>
-            {profileOpen ? (
-              <div className="absolute right-0 top-full z-[70] mt-2">
-                <ProfileMenu onClose={closeProfile} />
+              <div className="relative h-full w-full overflow-hidden rounded-[inherit]">
+                {showPicture && user?.picture ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={user.picture}
+                    alt=""
+                    className="absolute inset-0 h-full w-full object-cover"
+                    referrerPolicy="no-referrer"
+                  />
+                ) : null}
+                <div
+                  className={
+                    showPicture && user?.picture
+                      ? "sr-only flex h-full w-full items-center justify-center text-sm font-semibold text-white"
+                      : "flex h-full w-full items-center justify-center"
+                  }
+                >
+                  {authBusy ? (
+                    <span className="h-5 w-5 rounded-full bg-white/20 animate-pulse" aria-hidden />
+                  ) : (
+                    <span className="text-sm font-semibold text-white">
+                      {showPicture && user?.picture ? avatarSrLabel : avatarText}
+                    </span>
+                  )}
+                </div>
               </div>
-            ) : null}
+            </button>
+            <div
+              className={
+                profileOpen
+                  ? "absolute right-0 top-full z-[70] mt-2 w-64 opacity-100 transition-opacity duration-200 ease-out"
+                  : "pointer-events-none invisible absolute right-0 top-full z-[70] mt-2 w-64 opacity-0 transition-opacity duration-200 ease-out"
+              }
+              aria-hidden={!profileOpen}
+            >
+              <ProfileMenu onClose={closeProfile} />
+            </div>
           </div>
         </div>
       </div>

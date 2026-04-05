@@ -1,5 +1,7 @@
 import type { NextRequest } from "next/server"
 import { NextResponse } from "next/server"
+import { verifyAccessToken } from "@/lib/auth/jwtTokens"
+import { adminSecretMatchesRequest, getAdminSecretFromEnv } from "@/lib/admin/adminSecret"
 
 const REQUEST_ID_HEADER = "x-request-id"
 type Bucket = { tokens: number; lastRefillMs: number }
@@ -9,6 +11,7 @@ const RATE_LIMIT_WINDOW_MS = 1000
 const MUTATING_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"])
 const PUBLIC_API_PREFIXES = [
   "/api/auth/",
+  "/api/cron/",
   "/api/home-feed",
   "/api/trending-feed",
   "/api/for-you-feed",
@@ -33,6 +36,32 @@ function setSecurityHeaders(res: NextResponse): void {
 
 function isPublicApi(pathname: string): boolean {
   return PUBLIC_API_PREFIXES.some((p) => pathname.startsWith(p))
+}
+
+function isLoginPath(pathname: string): boolean {
+  return pathname === "/login" || pathname.startsWith("/login/")
+}
+
+/** HTML document requests to these paths require a valid access JWT (see `verifyAccessToken`). */
+function isProtectedAppPage(pathname: string): boolean {
+  if (pathname.startsWith("/_next")) return false
+  if (isLoginPath(pathname)) return false
+  if (/\.(ico|png|jpg|jpeg|gif|webp|svg|txt|xml|webmanifest)$/i.test(pathname)) return false
+
+  const prefixes = [
+    "/dashboard",
+    "/settings",
+    "/wallet",
+    "/upload",
+    "/studio",
+    "/creator",
+    "/parent",
+    "/brand/dashboard",
+    "/analytics",
+    "/status/upload",
+    "/admin",
+  ]
+  return prefixes.some((p) => pathname === p || pathname.startsWith(`${p}/`))
 }
 
 function isAllowedOrigin(origin: string | null): boolean {
@@ -68,19 +97,55 @@ function isRateLimited(key: string): { limited: boolean; retryAfterSec?: number 
   return { limited: false }
 }
 
-function reject(message: string, status: number): NextResponse {
-  const res = NextResponse.json({ success: false, error: message }, { status })
+function reject(message: string, status: number, code?: string): NextResponse {
+  const res = NextResponse.json(
+    { success: false, error: message, ...(code ? { code } : {}) },
+    { status },
+  )
   setSecurityHeaders(res)
   return res
+}
+
+/** Mutating /api routes must carry a valid access JWT except public prefixes, cron, and admin (admin uses ADMIN_SECRET). */
+async function gateMutatingApiJwt(req: NextRequest, pathname: string): Promise<NextResponse | null> {
+  if (!pathname.startsWith("/api") || !MUTATING_METHODS.has(req.method)) return null
+  if (isPublicApi(pathname)) return null
+  if (pathname.startsWith("/api/cron/")) return null
+  if (pathname.startsWith("/api/admin/")) return null
+
+  const token = req.cookies.get("ts_access")?.value ?? ""
+  const sub = token ? await verifyAccessToken(token) : null
+  if (!sub) {
+    return reject("Authentication required", 401, "AUTH_REQUIRED")
+  }
+  return null
 }
 
 /**
  * Global proxy (Next.js 16+): request correlation, HTTPS redirect in production, security headers.
  * Replaces deprecated `middleware` convention; runs on Node.js runtime.
  */
-export function proxy(req: NextRequest) {
+export async function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl
   const origin = req.headers.get("origin")
+
+  if (!pathname.startsWith("/api")) {
+    if (req.method === "GET" && isProtectedAppPage(pathname)) {
+      const accept = req.headers.get("accept") ?? ""
+      if (accept.includes("text/html")) {
+        const token = req.cookies.get("ts_access")?.value ?? ""
+        const sub = token ? await verifyAccessToken(token) : null
+        if (!sub) {
+          const url = req.nextUrl.clone()
+          url.pathname = "/login"
+          url.searchParams.set("next", pathname + (req.nextUrl.search || ""))
+          const res = NextResponse.redirect(url)
+          setSecurityHeaders(res)
+          return res
+        }
+      }
+    }
+  }
 
   if (pathname.startsWith("/api")) {
     if (req.method === "OPTIONS") {
@@ -114,27 +179,27 @@ export function proxy(req: NextRequest) {
       }
     }
 
+    const jwtGate = await gateMutatingApiJwt(req, pathname)
+    if (jwtGate) return jwtGate
+
     if (!isPublicApi(pathname)) {
       const hasAccessCookie = Boolean(req.cookies.get("ts_access")?.value)
       const hasAuthHeader = Boolean(req.headers.get("authorization"))
       if (!hasAccessCookie && !hasAuthHeader) {
-        return reject("Authentication required", 401)
+        return reject("Authentication required", 401, "AUTH_REQUIRED")
       }
     }
   }
 
   const isAdminRoute = pathname.startsWith("/api/admin") || pathname.startsWith("/admin")
   if (isAdminRoute) {
-    const adminToken = process.env.ADMIN_TOKEN?.trim()
-    if (adminToken) {
-      const provided =
-        req.headers.get("x-admin-token")?.trim() ||
-        req.headers.get("authorization")?.replace(/^Bearer\s+/i, "").trim()
-      if (!provided || provided !== adminToken) {
+    const adminSecret = getAdminSecretFromEnv()
+    if (adminSecret) {
+      if (!adminSecretMatchesRequest(req)) {
         return reject("Admin access denied", 403)
       }
     } else if (process.env.NODE_ENV === "production") {
-      return reject("Admin token not configured", 503)
+      return reject("Admin secret not configured (ADMIN_SECRET)", 503)
     }
   }
 

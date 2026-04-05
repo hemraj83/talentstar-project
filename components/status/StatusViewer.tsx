@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import Link from "next/link"
 import useAnonUserId from "@/lib/useAnonUserId"
 import type { StatusItem } from "@/components/status/types"
-import { safePlayMedia } from "@/lib/uxSafe"
+import { safePlayMediaVoid } from "@/lib/uxSafe"
 
 function clamp(n: number, a: number, b: number) {
   return Math.max(a, Math.min(b, n))
@@ -133,7 +133,7 @@ export default function StatusViewer({
       if (nextPaused) {
         el.pause()
       } else {
-        void safePlayMedia(el, { context: "StatusViewer", mutedFallback: true })
+        safePlayMediaVoid(el, { context: "StatusViewer", mutedFallback: true })
       }
     },
     [],

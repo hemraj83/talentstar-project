@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react"
 import useAnonUserId from "@/lib/useAnonUserId"
 import { useWalletOptional } from "@/components/providers/WalletProvider"
-import { safePlayMedia } from "@/lib/uxSafe"
+import { safePlayMediaVoid } from "@/lib/uxSafe"
 
 const FREE_PREVIEW_SEC = 10
 
@@ -89,7 +89,7 @@ export default function LockedVideoOverlay({
         onUnlocked?.()
         void wallet.refresh()
         onPlay()
-        void safePlayMedia(videoRef.current, { context: "unlock", mutedFallback: true })
+        safePlayMediaVoid(videoRef.current, { context: "unlock", mutedFallback: true })
       } else {
         wallet.revertDeduct(unlockPrice)
       }

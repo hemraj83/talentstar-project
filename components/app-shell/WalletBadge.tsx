@@ -1,10 +1,12 @@
 "use client"
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import { createPortal } from "react-dom"
 import { isBodyPortalReady } from "@/lib/uxSafe"
+import { useMounted } from "@/hooks/useMounted"
 import useAnonUserId from "@/lib/useAnonUserId"
-import { useWalletOptional } from "@/components/providers/WalletProvider"
+import { useWalletSimOptional, type CoinPackId } from "@/components/wallet/WalletSimProvider"
+import { COIN_PACK_ROWS } from "@/lib/coinPackages"
 import { useI18n } from "@/components/providers/I18nProvider"
 import RewardAdButton from "@/components/ads/RewardAdButton"
 import Link from "next/link"
@@ -12,40 +14,24 @@ import WalletHintBubble from "@/components/onboarding/WalletHintBubble"
 import ContextualHelpModal from "@/components/help/ContextualHelpModal"
 import { useContextualHelpState } from "@/components/help/useContextualHelp"
 import { formatStarCoinCountEnIn } from "@/lib/formatStarCoinsDisplay"
-import {
-  bootstrapAuthSession,
-  refreshAuthSession,
-  CREDENTIALS_INCLUDE,
-} from "@/lib/sessionClient"
-import { createClientId } from "@/lib/clientId"
-
-type PackageRow = {
-  id: string
-  coins: number
-  formattedPrice: string
-}
+import { refreshAuthSession, CREDENTIALS_INCLUDE } from "@/lib/sessionClient"
 
 export default function WalletBadge() {
+  const mounted = useMounted()
   const userId = useAnonUserId()
-  const wallet = useWalletOptional()
+  const walletSim = useWalletSimOptional()
   const { t } = useI18n()
   const [modalOpen, setModalOpen] = useState(false)
   const [purchasing, setPurchasing] = useState<string | null>(null)
   const [canEarnReferral, setCanEarnReferral] = useState<boolean | null>(null)
-  const [packages, setPackages] = useState<PackageRow[] | null>(null)
   const [walletHintVisible, setWalletHintVisible] = useState(false)
   const { seen: walletContextSeen, loaded: walletContextLoaded, markSeen: markWalletContextSeen } =
     useContextualHelpState(userId, "wallet_open")
   const [showWalletContextModal, setShowWalletContextModal] = useState(false)
   const walletAnchorRef = useRef<HTMLDivElement>(null)
-  const [menuMounted, setMenuMounted] = useState(false)
   const [menuRect, setMenuRect] = useState<DOMRect | null>(null)
 
   useEffect(() => {
-    setMenuMounted(true)
-  }, [])
-
-  useLayoutEffect(() => {
     if (!modalOpen || !walletAnchorRef.current) {
       setMenuRect(null)
       return
@@ -53,9 +39,11 @@ export default function WalletBadge() {
     const el = walletAnchorRef.current
     const update = () => setMenuRect(el.getBoundingClientRect())
     update()
+    const t = window.requestAnimationFrame(() => update())
     window.addEventListener("scroll", update, true)
     window.addEventListener("resize", update)
     return () => {
+      window.cancelAnimationFrame(t)
       window.removeEventListener("scroll", update, true)
       window.removeEventListener("resize", update)
     }
@@ -74,13 +62,21 @@ export default function WalletBadge() {
     setWalletHintVisible((was) => {
       if (was && userId) {
         void (async () => {
-          await bootstrapAuthSession(userId)
-          await fetch("/api/user/onboarding", {
+          let r = await fetch("/api/user/onboarding", {
             method: "POST",
             credentials: CREDENTIALS_INCLUDE,
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ walletTooltipDismissed: true }),
           })
+          if (r.status === 401) {
+            await refreshAuthSession()
+            await fetch("/api/user/onboarding", {
+              method: "POST",
+              credentials: CREDENTIALS_INCLUDE,
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ walletTooltipDismissed: true }),
+            })
+          }
         })().catch(() => {})
       }
       return false
@@ -92,7 +88,6 @@ export default function WalletBadge() {
     let cancelled = false
     let timer: ReturnType<typeof setTimeout> | undefined
     void (async () => {
-      await bootstrapAuthSession(userId)
       let r = await fetch("/api/user/onboarding", { credentials: CREDENTIALS_INCLUDE })
       if (r.status === 401) {
         await refreshAuthSession()
@@ -120,7 +115,6 @@ export default function WalletBadge() {
   useEffect(() => {
     if (!userId) return
     void (async () => {
-      await bootstrapAuthSession(userId)
       let r = await fetch("/api/referral/earnings", { credentials: CREDENTIALS_INCLUDE })
       if (r.status === 401) {
         await refreshAuthSession()
@@ -131,48 +125,15 @@ export default function WalletBadge() {
     })().catch(() => setCanEarnReferral(null))
   }, [userId])
 
-  useEffect(() => {
-    if (!userId || !modalOpen) return
-    void (async () => {
-      await bootstrapAuthSession(userId)
-      let r = await fetch("/api/coin/packages", { credentials: CREDENTIALS_INCLUDE })
-      if (r.status === 401) {
-        await refreshAuthSession()
-        r = await fetch("/api/coin/packages", { credentials: CREDENTIALS_INCLUDE })
-      }
-      const d = (await r.json()) as { packages?: unknown }
-      const rows = Array.isArray(d?.packages)
-        ? (d.packages as { id: string; coins: number; formattedPrice: string }[]).map((p) => ({
-            id: p.id,
-            coins: p.coins,
-            formattedPrice: p.formattedPrice,
-          }))
-        : []
-      setPackages(rows)
-    })().catch(() => setPackages([]))
-  }, [userId, modalOpen])
+  const ready = mounted && Boolean(userId) && Boolean(walletSim)
+  const balance = userId && walletSim ? walletSim.getCoins(userId) : null
 
-  if (!userId || !wallet) return null
-
-  const { balance, refresh } = wallet
-
-  const handlePurchase = async (packageId: string) => {
-    setPurchasing(packageId)
+  const handlePurchase = (packId: CoinPackId) => {
+    if (!userId || !walletSim) return
+    setPurchasing(packId)
     try {
-      await bootstrapAuthSession(userId)
-      const idempotencyKey = createClientId("idemp")
-      const res = await fetch("/api/coin/purchase", {
-        method: "POST",
-        credentials: CREDENTIALS_INCLUDE,
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ packageId, idempotencyKey }),
-      })
-      if (res.ok) {
-        void refresh()
-        setModalOpen(false)
-      }
-    } catch {
-      // ignore
+      const { ok } = walletSim.purchasePack(userId, packId)
+      if (ok) setModalOpen(false)
     } finally {
       setPurchasing(null)
     }
@@ -205,23 +166,23 @@ export default function WalletBadge() {
       </div>
       <div className="mb-2 text-xs font-semibold text-white/60">{t("walletGuide.orBuyCoins")}</div>
       <div className="space-y-2">
-        {(packages ?? []).map((pkg) => (
+        {COIN_PACK_ROWS.map((pkg) => (
           <button
             key={pkg.id}
             type="button"
-            onClick={() => void handlePurchase(pkg.id)}
+            onClick={() => handlePurchase(pkg.id as CoinPackId)}
             disabled={purchasing !== null}
             className="flex w-full items-center justify-between rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-left transition hover:bg-white/10 disabled:opacity-60 ts-focus-ring"
           >
-            <span className="font-semibold text-white">{pkg.formattedPrice}</span>
+            <span className="font-semibold text-white">₹{pkg.rupees.toLocaleString("en-IN")}</span>
             <span className="text-sm text-[var(--ts-accent)]">
-                    {formatStarCoinCountEnIn(pkg.coins)} {t("walletGuide.coinsLabel")}
-                  </span>
+              {formatStarCoinCountEnIn(pkg.coins)} {t("walletGuide.coinsLabel")}
+              {pkg.bonusCoins > 0 ? (
+                <span className="ml-1 text-[10px] font-normal text-emerald-400/90">+bonus</span>
+              ) : null}
+            </span>
           </button>
         ))}
-        {packages && packages.length === 0 && (
-          <p className="text-sm text-white/50">{t("walletGuide.loadingPackages")}</p>
-        )}
       </div>
       {canEarnReferral === false && (
         <div className="mt-4 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3">
@@ -240,7 +201,7 @@ export default function WalletBadge() {
 
       <p className="mt-4 text-xs text-white/50">
         {t("walletGuide.currentBalance")}{" "}
-        {typeof balance === "number" ? formatStarCoinCountEnIn(balance) : "—"}{" "}
+        {typeof balance === "number" && ready ? formatStarCoinCountEnIn(balance) : "—"}{" "}
         {t("walletGuide.coinsLabel")}
       </p>
     </div>
@@ -251,25 +212,34 @@ export default function WalletBadge() {
       <div ref={walletAnchorRef} className="relative z-[60] overflow-visible">
         <button
           type="button"
+          disabled={!ready}
           onClick={() => {
+            if (!ready) return
             dismissWalletHint()
             setModalOpen(true)
           }}
-          className="inline-flex items-center gap-2 rounded-[var(--ts-radius)] bg-white/5 px-3 py-2 text-sm font-semibold text-white ring-1 ring-white/10 transition hover:bg-white/10 ts-focus-ring"
+          className="inline-flex min-h-10 min-w-[9rem] items-center gap-2 rounded-[var(--ts-radius)] bg-white/5 px-3 py-2 text-sm font-semibold text-white ring-1 ring-white/10 transition hover:bg-white/10 enabled:hover:bg-white/10 disabled:cursor-default disabled:opacity-90 ts-focus-ring"
           aria-label={t("walletGuide.walletBalanceAria")}
           title={t("walletGuide.starCoinsTitle")}
-          aria-expanded={modalOpen}
+          aria-busy={!ready}
           aria-haspopup="dialog"
+          data-expanded={modalOpen ? "true" : "false"}
         >
-          <span className="text-[var(--ts-accent)]">⭐</span>
-          <span className="tabular-nums">
-            {typeof balance === "number"
-              ? `${formatStarCoinCountEnIn(balance)} ${t("walletGuide.coinsLabel")}`
-              : "—"}
+          <span className="text-[var(--ts-accent)]" aria-hidden>
+            ⭐
+          </span>
+          <span className="inline-flex min-h-[1.25rem] min-w-[5.5rem] items-center tabular-nums">
+            {!ready ? (
+              <span className="h-4 w-full max-w-[5.5rem] rounded bg-white/15" aria-hidden />
+            ) : typeof balance === "number" ? (
+              `${formatStarCoinCountEnIn(balance)} ${t("walletGuide.coinsLabel")}`
+            ) : (
+              "—"
+            )}
           </span>
         </button>
         <WalletHintBubble
-          visible={walletHintVisible}
+          visible={ready && walletHintVisible}
           message={t("onboarding.walletTooltip")}
           gotItLabel={t("onboarding.gotIt")}
           onDismiss={dismissWalletHint}
@@ -288,7 +258,8 @@ export default function WalletBadge() {
       />
 
       {modalOpen &&
-        menuMounted &&
+        ready &&
+        mounted &&
         menuRect &&
         isBodyPortalReady() &&
         createPortal(

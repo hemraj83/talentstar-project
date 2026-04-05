@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { createPortal } from "react-dom"
 import { isBodyPortalReady } from "@/lib/uxSafe"
 
@@ -58,7 +58,7 @@ export default function WalletHintBubble({
     setMounted(true)
   }, [])
 
-  useLayoutEffect(() => {
+  useEffect(() => {
     if (!visible || !anchorRef?.current) {
       setAnchorRect(null)
       return
@@ -66,9 +66,11 @@ export default function WalletHintBubble({
     const el = anchorRef.current
     const update = () => setAnchorRect(el.getBoundingClientRect())
     update()
+    const raf = window.requestAnimationFrame(() => update())
     window.addEventListener("scroll", update, true)
     window.addEventListener("resize", update)
     return () => {
+      window.cancelAnimationFrame(raf)
       window.removeEventListener("scroll", update, true)
       window.removeEventListener("resize", update)
     }

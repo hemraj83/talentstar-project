@@ -9,13 +9,16 @@ import { FaComment, FaEye, FaHeart, FaShare } from "react-icons/fa"
 import type { TalentVideo } from "@/lib/types"
 import { creators } from "@/data/videos"
 import { formatCount, formatDuration } from "@/lib/format"
-import { safePlayMedia } from "@/lib/uxSafe"
+import { safePlayMediaVoid } from "@/lib/uxSafe"
+import TipButton from "@/components/talent/TipButton"
 
 const CLICK_DELAY_MS = 260
 
 function VideoCard({ video }: { video: TalentVideo }) {
   const router = useRouter()
   const creator = creators.find((c) => c.id === video.creatorId)
+  const creatorHandle = creator?.handle ?? (video.username || "creator")
+  const toUserId = (video.uid ?? video.creatorId ?? "").trim()
 
   const [isHover, setIsHover] = useState(false)
   const [inlinePlaying, setInlinePlaying] = useState(false)
@@ -29,18 +32,11 @@ function VideoCard({ video }: { video: TalentVideo }) {
   const videoSrc = video.videoUrl?.trim() ?? ""
 
   useEffect(() => {
-    if (process.env.NODE_ENV === "development") {
-      // eslint-disable-next-line no-console
-      console.log("[VideoCard] thumbnailUrl:", video.thumbnailUrl, "id:", video.id)
-    }
-  }, [video.id, video.thumbnailUrl])
-
-  useEffect(() => {
     if (!inlinePlaying) return
     const el = inlineRef.current
     if (!el) return
     el.muted = false
-    void safePlayMedia(el, { context: "VideoCard-inline", mutedFallback: false })
+    safePlayMediaVoid(el, { context: "VideoCard-inline", mutedFallback: false })
   }, [inlinePlaying])
 
   useEffect(() => {
@@ -59,7 +55,7 @@ function VideoCard({ video }: { video: TalentVideo }) {
     if (!el) return
     if (el.paused) {
       el.muted = false
-      void safePlayMedia(el, { context: "VideoCard-toggle", mutedFallback: false })
+      safePlayMediaVoid(el, { context: "VideoCard-toggle", mutedFallback: false })
     } else {
       el.pause()
     }
@@ -232,6 +228,17 @@ function VideoCard({ video }: { video: TalentVideo }) {
             <FaShare className="text-[11px]" /> {formatCount(video.stats.shares)}
           </span>
         </div>
+
+        {toUserId ? (
+          <div className="mt-4">
+            <TipButton
+              toUserId={toUserId}
+              videoId={video.id}
+              creatorHandle={creatorHandle}
+              label="Tip"
+            />
+          </div>
+        ) : null}
       </div>
     </div>
   )

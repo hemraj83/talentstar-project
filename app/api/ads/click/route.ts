@@ -1,14 +1,15 @@
 import { NextResponse } from "next/server"
 import { apiError, logApiError } from "@/lib/api"
 import { incrementClicks } from "@/lib/ads"
+import { parseJsonBody } from "@/lib/api/parseJsonBody"
+import { adIdBodySchema } from "@/lib/schemas/adsEvents"
 
 export async function POST(request: Request) {
   try {
-    const body = (await request.json()) as { adId?: string }
-    const adId = String(body.adId ?? "").trim()
-    if (!adId) return apiError("adId is required", 400)
+    const parsed = await parseJsonBody(request, adIdBodySchema)
+    if (!parsed.ok) return parsed.response
 
-    const ok = await incrementClicks(adId)
+    const ok = await incrementClicks(parsed.data.adId)
     return NextResponse.json({ success: ok })
   } catch (e) {
     logApiError(e, { route: "/api/ads/click" })

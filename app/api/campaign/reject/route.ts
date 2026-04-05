@@ -2,17 +2,27 @@ import { NextResponse } from "next/server"
 import { apiError, logApiError } from "@/lib/api"
 import {
   getApplicationByCampaignAndCreator,
+  getCampaign,
   updateApplicationByCampaignCreator,
 } from "@/lib/campaignStore"
+import { requireAuthContext } from "@/lib/auth/authContext"
+import { parseJsonBody } from "@/lib/api/parseJsonBody"
+import { campaignRejectSchema } from "@/lib/schemas/campaignMutations"
+import { canManageCampaign } from "@/lib/campaignOwnership"
 
 export async function POST(request: Request) {
   try {
-    const body = (await request.json()) as { campaignId?: string; creatorId?: string }
-    const campaignId = String(body.campaignId ?? "").trim()
-    const creatorId = String(body.creatorId ?? "").trim()
+    const auth = await requireAuthContext(request)
+    if (auth instanceof Response) return auth
 
-    if (!campaignId) return apiError("campaignId is required", 400)
-    if (!creatorId) return apiError("creatorId is required", 400)
+    const parsed = await parseJsonBody(request, campaignRejectSchema)
+    if (!parsed.ok) return parsed.response
+
+    const { campaignId, creatorId } = parsed.data
+
+    const campaign = await getCampaign(campaignId)
+    if (!campaign) return apiError("Campaign not found", 404)
+    if (!canManageCampaign(campaign, auth)) return apiError("Forbidden", 403)
 
     const application = await getApplicationByCampaignAndCreator(campaignId, creatorId)
     if (!application) return apiError("Application not found", 404)

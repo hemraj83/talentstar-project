@@ -1,16 +1,33 @@
+// ⚠️ UNUSED / EXTERNAL API
+// verify before deletion
+
 import { NextResponse } from "next/server"
 import { logApiError } from "@/lib/api"
-import { requireLiveId } from "@/lib/validate"
-import { endSession } from "@/lib/liveStore"
+import { endSession, endSessionIfAuthorized } from "@/lib/liveStore"
+import { requireAuthContext } from "@/lib/auth/authContext"
+import { parseJsonBody } from "@/lib/api/parseJsonBody"
+import { liveEndSchema } from "@/lib/schemas/liveStart"
 
 export async function POST(request: Request) {
   try {
-    const body = (await request.json().catch(() => ({}))) as { liveId?: unknown }
-    const liveId = requireLiveId(body.liveId)
-    if (!liveId) return NextResponse.json({ error: "liveId is required" }, { status: 400 })
+    const auth = await requireAuthContext(request)
+    if (auth instanceof Response) return auth
 
-    const session = await endSession(liveId)
-    if (!session) return NextResponse.json({ error: "Live session not found" }, { status: 404 })
+    const parsed = await parseJsonBody(request, liveEndSchema)
+    if (!parsed.ok) return parsed.response
+
+    const { liveId } = parsed.data
+
+    if (auth.role === "admin") {
+      const session = await endSession(liveId)
+      if (!session) return NextResponse.json({ error: "Live session not found" }, { status: 404 })
+      return NextResponse.json({ success: true })
+    }
+
+    const result = await endSessionIfAuthorized(liveId, auth.userId)
+    if (!result.ok) {
+      return NextResponse.json({ error: result.error }, { status: result.status })
+    }
     return NextResponse.json({ success: true })
   } catch (e) {
     logApiError(e, { route: "/api/live/end" })

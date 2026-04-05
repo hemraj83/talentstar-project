@@ -10,11 +10,7 @@ import {
 } from "react"
 import useAnonUserId from "@/lib/useAnonUserId"
 import type { WalletBalances } from "@/lib/walletBalances"
-import {
-  bootstrapAuthSession,
-  refreshAuthSession,
-  CREDENTIALS_INCLUDE,
-} from "@/lib/sessionClient"
+import { refreshAuthSession, CREDENTIALS_INCLUDE } from "@/lib/sessionClient"
 
 type WalletContextValue = {
   /** Spendable main balance (tips, unlocks, purchases). */
@@ -56,16 +52,11 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
   const [balances, setBalances] = useState<WalletBalances | null>(null)
   const [loading, setLoading] = useState(false)
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null)
-  const bootstrappedRef = useRef<string | null>(null)
 
   const refresh = useCallback(async () => {
     if (!userId) return
     setLoading(true)
     try {
-      if (bootstrappedRef.current !== userId) {
-        const ok = await bootstrapAuthSession(userId)
-        if (ok) bootstrappedRef.current = userId
-      }
       const data = await fetchWalletJson()
       if (!data) return
       setBalance(typeof data.balance === "number" ? data.balance : 0)
@@ -96,7 +87,6 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
     if (!userId) {
       setBalance(null)
       setBalances(null)
-      bootstrappedRef.current = null
       return
     }
     void refresh()

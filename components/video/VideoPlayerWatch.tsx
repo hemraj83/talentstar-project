@@ -46,12 +46,6 @@ export default function VideoPlayerWatch({
     }
   }, [autoplayNext])
 
-  useEffect(() => {
-    if (process.env.NODE_ENV !== "development") return
-    // eslint-disable-next-line no-console -- intentional watch-page debug
-    console.log("VIDEO:", { videoId, src, poster })
-  }, [videoId, src, poster])
-
   if (!src?.trim()) {
     return (
       <div className="rounded-xl border border-rose-500/40 bg-rose-950/40 px-4 py-6 text-center text-sm text-white/90">

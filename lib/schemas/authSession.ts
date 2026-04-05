@@ -1,13 +1,13 @@
 import { z } from "zod"
+import { MIN_TIP_COINS } from "@/lib/tipGifts"
 
-/** Anonymous device id generated client-side; bound to httpOnly session once. */
-export const sessionBootstrapSchema = z.object({
-  userId: z
-    .string()
-    .min(3)
-    .max(128)
-    .regex(/^u_[a-zA-Z0-9_]+$/, "Invalid user id format"),
-})
+/** Optional JSON body for session bootstrap; identity is always server-issued (never client `userId`). */
+export const sessionBootstrapSchema = z
+  .object({
+    /** Not used for auth; reserved for analytics (never trusted as identity). */
+    clientInstanceKey: z.string().min(1).max(256).optional(),
+  })
+  .strict()
 
 export const coinPurchaseSchema = z.object({
   packageId: z.string().min(1).max(64),
@@ -17,7 +17,7 @@ export const coinPurchaseSchema = z.object({
 export const coinTipSchema = z.object({
   toUserId: z.string().min(1).max(128),
   videoId: z.string().max(128).nullable().optional(),
-  amount: z.number().int().positive().max(1_000_000_000),
+  amount: z.number().int().min(MIN_TIP_COINS).max(1_000_000_000),
   idempotencyKey: z.string().min(8).max(128),
   /** Client-only: drives gift animation; optional */
   giftId: z.string().max(32).optional(),

@@ -7,18 +7,24 @@ import {
   updateCampaign,
 } from "@/lib/campaignStore"
 import { createNotification } from "@/lib/notificationStore"
+import { requireAuthContext } from "@/lib/auth/authContext"
+import { parseJsonBody } from "@/lib/api/parseJsonBody"
+import { campaignApproveSchema } from "@/lib/schemas/campaignMutations"
+import { canManageCampaign } from "@/lib/campaignOwnership"
 
 export async function POST(request: Request) {
   try {
-    const body = (await request.json()) as { campaignId?: string; creatorId?: string }
-    const campaignId = String(body.campaignId ?? "").trim()
-    const creatorId = String(body.creatorId ?? "").trim()
+    const auth = await requireAuthContext(request)
+    if (auth instanceof Response) return auth
 
-    if (!campaignId) return apiError("campaignId is required", 400)
-    if (!creatorId) return apiError("creatorId is required", 400)
+    const parsed = await parseJsonBody(request, campaignApproveSchema)
+    if (!parsed.ok) return parsed.response
+
+    const { campaignId, creatorId } = parsed.data
 
     const campaign = await getCampaign(campaignId)
     if (!campaign) return apiError("Campaign not found", 404)
+    if (!canManageCampaign(campaign, auth)) return apiError("Forbidden", 403)
     if (campaign.filledSlots >= campaign.totalSlots) return apiError("No slots remaining", 400)
 
     const application = await getApplicationByCampaignAndCreator(campaignId, creatorId)

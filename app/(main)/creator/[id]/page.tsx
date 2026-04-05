@@ -45,7 +45,7 @@ export default async function CreatorPage({
   const allVideos = creatorVideos.sort((a, b) =>
     b.createdAtISO.localeCompare(a.createdAtISO),
   )
-  const shorts = allVideos.filter((v) => v.durationSeconds > 0 && v.durationSeconds <= 60)
+  const shortVideos = allVideos.filter((v) => v.durationSeconds > 0 && v.durationSeconds <= 60)
   const longVideos = allVideos.filter((v) => v.durationSeconds > 60)
   const topVideos = [...allVideos].sort(
     (a, b) =>
@@ -66,7 +66,7 @@ export default async function CreatorPage({
 
       <CreatorTabs
         videos={longVideos}
-        shorts={shorts}
+        shortVideos={shortVideos}
         liveStreams={creatorLiveStreams}
         topVideos={topVideos}
       />
@@ -85,12 +85,12 @@ function StatCard({ label, value }: { label: string; value: string }) {
 
 function CreatorTabs({
   videos,
-  shorts,
+  shortVideos,
   liveStreams,
   topVideos,
 }: {
   videos: TalentVideo[]
-  shorts: TalentVideo[]
+  shortVideos: TalentVideo[]
   liveStreams: { id: string; title: string; thumbnailUrl: string; viewers: number }[]
   topVideos: TalentVideo[]
 }) {
@@ -121,11 +121,11 @@ function CreatorTabs({
         )}
       </section>
 
-      {shorts.length > 0 && (
+      {shortVideos.length > 0 && (
         <section>
           <h2 className="mb-4 text-lg font-semibold text-white">Shorts</h2>
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
-            {shorts.map((v) => (
+            {shortVideos.map((v) => (
               <MediumVideoCard key={v.id} video={v} />
             ))}
           </div>

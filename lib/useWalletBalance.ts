@@ -2,11 +2,7 @@
 
 import { useEffect, useState, useCallback } from "react"
 import useAnonUserId from "./useAnonUserId"
-import {
-  bootstrapAuthSession,
-  refreshAuthSession,
-  CREDENTIALS_INCLUDE,
-} from "@/lib/sessionClient"
+import { refreshAuthSession, CREDENTIALS_INCLUDE } from "@/lib/sessionClient"
 
 export function useWalletBalance() {
   const userId = useAnonUserId()
@@ -17,7 +13,6 @@ export function useWalletBalance() {
     if (!userId) return
     setLoading(true)
     try {
-      await bootstrapAuthSession(userId)
       let res = await fetch("/api/wallet", { credentials: CREDENTIALS_INCLUDE })
       if (res.status === 401) {
         await refreshAuthSession()

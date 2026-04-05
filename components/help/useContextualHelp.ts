@@ -2,11 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react"
 import type { ContextualHelpKey } from "@/lib/userOnboardingStore"
-import {
-  bootstrapAuthSession,
-  refreshAuthSession,
-  CREDENTIALS_INCLUDE,
-} from "@/lib/sessionClient"
+import { refreshAuthSession, CREDENTIALS_INCLUDE } from "@/lib/sessionClient"
 
 export function useContextualHelpState(userId: string | null, key: ContextualHelpKey) {
   const [seen, setSeen] = useState(false)
@@ -20,7 +16,6 @@ export function useContextualHelpState(userId: string | null, key: ContextualHel
     }
     let cancelled = false
     void (async () => {
-      await bootstrapAuthSession(userId)
       let r = await fetch("/api/user/onboarding", { credentials: CREDENTIALS_INCLUDE })
       if (r.status === 401) {
         await refreshAuthSession()
@@ -47,8 +42,7 @@ export function useContextualHelpState(userId: string | null, key: ContextualHel
     if (!userId) return
     setSeen(true)
     void (async () => {
-      await bootstrapAuthSession(userId)
-      await fetch("/api/user/onboarding", {
+      let r = await fetch("/api/user/onboarding", {
         method: "POST",
         credentials: CREDENTIALS_INCLUDE,
         headers: { "Content-Type": "application/json" },
@@ -56,6 +50,17 @@ export function useContextualHelpState(userId: string | null, key: ContextualHel
           contextualHelpSeen: { [key]: true },
         }),
       })
+      if (r.status === 401) {
+        await refreshAuthSession()
+        await fetch("/api/user/onboarding", {
+          method: "POST",
+          credentials: CREDENTIALS_INCLUDE,
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contextualHelpSeen: { [key]: true },
+          }),
+        })
+      }
     })()
   }, [userId, key])
 

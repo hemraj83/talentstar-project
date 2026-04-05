@@ -11,51 +11,45 @@ import {
 } from "react"
 
 const STORAGE_KEY = "talentstar-sidebar-collapsed"
+const MOBILE_BREAKPOINT = 768
 
 type SidebarContextValue = {
-  collapsed: boolean
+  effectiveCollapsed: boolean
   setCollapsed: (v: boolean) => void
   toggle: () => void
-  mounted: boolean
+  preferencesReady: boolean
+  /** After prefs applied: false until next frames — width changes use duration 0 to avoid layout shift. */
+  widthTransitionEnabled: boolean
 }
 
 const SidebarContext = createContext<SidebarContextValue | null>(null)
 
 export function SidebarProvider({ children }: { children: ReactNode }) {
   const [collapsed, setCollapsedState] = useState(false)
-  /** false on server and first client paint so SSR markup matches hydration (see Sidebar width + layout). */
-  const [mounted, setMounted] = useState(false)
-
+  const [preferencesReady, setPreferencesReady] = useState(false)
+  const [widthTransitionEnabled, setWidthTransitionEnabled] = useState(false)
   useEffect(() => {
-    setMounted(true)
-  }, [])
-
-  useEffect(() => {
-    /* Hydrate collapsed preference from localStorage / viewport after mount (SSR-safe). */
-    queueMicrotask(() => {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY)
-        if (raw === "1") {
-          setCollapsedState(true)
-          return
-        }
-        if (raw === "0") {
-          setCollapsedState(false)
-          return
-        }
-        if (typeof window !== "undefined" && window.innerWidth <= 1280) {
-          setCollapsedState(true)
-        }
-      } catch {
-        /* ignore */
+    try {
+      const raw = window.localStorage.getItem(STORAGE_KEY)
+      if (raw === "1") {
+        setCollapsedState(true)
+      } else if (raw === "0") {
+        setCollapsedState(false)
+      } else {
+        setCollapsedState(window.innerWidth < MOBILE_BREAKPOINT)
       }
-    })
+    } catch {
+      /* keep false */
+    }
+    setPreferencesReady(true)
+    const t = window.setTimeout(() => setWidthTransitionEnabled(true), 0)
+    return () => clearTimeout(t)
   }, [])
 
   const setCollapsed = useCallback((v: boolean) => {
     setCollapsedState(v)
     try {
-      localStorage.setItem(STORAGE_KEY, v ? "1" : "0")
+      window.localStorage.setItem(STORAGE_KEY, v ? "1" : "0")
     } catch {
       /* ignore */
     }
@@ -65,7 +59,7 @@ export function SidebarProvider({ children }: { children: ReactNode }) {
     setCollapsedState((c) => {
       const next = !c
       try {
-        localStorage.setItem(STORAGE_KEY, next ? "1" : "0")
+        window.localStorage.setItem(STORAGE_KEY, next ? "1" : "0")
       } catch {
         /* ignore */
       }
@@ -73,9 +67,17 @@ export function SidebarProvider({ children }: { children: ReactNode }) {
     })
   }, [])
 
+  const effectiveCollapsed = preferencesReady ? collapsed : false
+
   const value = useMemo(
-    () => ({ collapsed, setCollapsed, toggle, mounted }),
-    [collapsed, setCollapsed, toggle, mounted],
+    () => ({
+      effectiveCollapsed,
+      setCollapsed,
+      toggle,
+      preferencesReady,
+      widthTransitionEnabled,
+    }),
+    [effectiveCollapsed, setCollapsed, toggle, preferencesReady, widthTransitionEnabled],
   )
 
   return (

@@ -1,6 +1,7 @@
 "use client"
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { useMounted } from "@/hooks/useMounted"
 import { useRouter } from "next/navigation"
 import { FaMicrophone, FaSearch } from "react-icons/fa"
 
@@ -40,6 +41,7 @@ function saveRecent(q: string) {
 
 export default function SmartSearch() {
   const router = useRouter()
+  const mounted = useMounted()
   const [open, setOpen] = useState(false)
   const [q, setQ] = useState("")
   const [debounced, setDebounced] = useState("")
@@ -53,9 +55,9 @@ export default function SmartSearch() {
   }, [q])
 
   useEffect(() => {
-    if (!open) return
+    if (!mounted || !open) return
     setRecent(loadRecent())
-  }, [open])
+  }, [open, mounted])
 
   useEffect(() => {
     const onDoc = (e: MouseEvent) => {
@@ -98,6 +100,8 @@ export default function SmartSearch() {
     [router],
   )
 
+  const panelOpen = mounted && open
+
   const onKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === "ArrowDown") {
       e.preventDefault()
@@ -120,14 +124,14 @@ export default function SmartSearch() {
   return (
     <div
       ref={rootRef}
-      className={`relative w-full flex-1 transition-all duration-300 ${open ? "max-w-2xl" : "max-w-xl"}`}
+      className={`relative w-full flex-1 transition-all duration-300 ${panelOpen ? "max-w-2xl" : "max-w-xl"}`}
     >
       <div
         className={[
-          "flex w-full items-center gap-3 rounded-[var(--ts-radius)] border border-white/10 bg-white/5 px-4 py-2.5 shadow-[0_10px_30px_-18px_rgba(0,0,0,0.9)] transition",
-          open
-            ? "border-[var(--ts-primary)]/40 ring-2 ring-[var(--ts-primary)]/20 shadow-[0_18px_45px_-20px_rgba(236,72,153,0.55)]"
-            : "focus-within:border-[var(--ts-primary)]/30 focus-within:ring-2 focus-within:ring-[var(--ts-primary)]/20",
+          "flex w-full items-center gap-3 rounded-[var(--ts-radius)] border border-white/[0.1] bg-white/[0.05] px-4 py-2.5 shadow-[0_12px_40px_-22px_rgba(0,0,0,0.85)] backdrop-blur-xl backdrop-saturate-150 transition",
+          panelOpen
+            ? "border-[var(--ts-primary)]/45 ring-2 ring-[var(--ts-primary)]/22 shadow-[0_20px_50px_-18px_rgba(236,72,153,0.45)]"
+            : "focus-within:border-[var(--ts-primary)]/32 focus-within:ring-2 focus-within:ring-[var(--ts-primary)]/18",
         ].join(" ")}
       >
         <FaSearch className="h-4 w-4 shrink-0 text-[var(--ts-text-2)]" aria-hidden />
@@ -145,9 +149,7 @@ export default function SmartSearch() {
           aria-label="Search"
           autoComplete="off"
           role="combobox"
-          aria-expanded={open}
-          // Browser extensions (password managers, autofill) inject attrs like fdprocessedid before hydrate
-          suppressHydrationWarning
+          aria-expanded={panelOpen}
         />
         <button
           type="button"
@@ -155,15 +157,14 @@ export default function SmartSearch() {
           className="shrink-0 rounded-lg p-1.5 text-white/40 transition hover:bg-white/10 hover:text-white/80"
           aria-label="Voice search"
           onClick={() => setOpen(true)}
-          suppressHydrationWarning
         >
           <FaMicrophone className="h-4 w-4" />
         </button>
       </div>
 
-      {open ? (
+      {panelOpen ? (
         <div
-          className="absolute left-0 right-0 top-full z-[60] mt-2 max-h-[min(70vh,420px)] overflow-auto rounded-xl border border-white/10 bg-[var(--ts-bg-2)]/98 py-2 shadow-2xl backdrop-blur-xl"
+          className="absolute left-0 right-0 top-full z-[60] mt-2 max-h-[min(70vh,420px)] overflow-auto rounded-xl border border-white/[0.1] bg-[color-mix(in_srgb,var(--ts-bg-2)_88%,transparent)] py-2 shadow-[0_24px_64px_-16px_rgba(0,0,0,0.75)] backdrop-blur-2xl backdrop-saturate-150"
           role="listbox"
         >
           <div className="px-3 pb-2 text-[10px] font-bold uppercase tracking-wider text-white/40">

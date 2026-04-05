@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react"
 import { FaPaperPlane, FaThumbtack, FaTrash } from "react-icons/fa"
 import { buildLiveWebSocketUrl } from "@/lib/liveWsClient"
 import { safeScrollContainerToBottom } from "@/lib/uxSafe"
+import { fetchWsTokenClient } from "@/lib/sessionClient"
 
 type ChatMessage = {
   id: string
@@ -75,77 +76,95 @@ export default function LiveChat({
     }
 
     let closed = false
-    const url = buildLiveWebSocketUrl(liveId, userId)
-    const ws = new WebSocket(url)
-    wsRef.current = ws
+    let ws: WebSocket | null = null
 
-    ws.onopen = () => {
-      if (!closed) setWsConnected(true)
-    }
-    ws.onclose = () => {
-      if (!closed) setWsConnected(false)
-      wsRef.current = null
-    }
-    ws.onerror = () => {
-      if (!closed) setWsConnected(false)
-    }
-    ws.onmessage = (ev) => {
+    void (async () => {
+      const token = await fetchWsTokenClient("live")
+      if (closed || !token) {
+        setWsConnected(false)
+        return
+      }
+      const url = buildLiveWebSocketUrl(liveId, token)
       try {
-        const data = JSON.parse(String(ev.data)) as Record<string, unknown>
-        const type = String(data.type ?? "")
-        if (type === "connected") {
-          if (typeof data.viewerCount === "number") onViewerCount?.(data.viewerCount)
-          if (typeof data.pinnedMessageId === "string" || data.pinnedMessageId === null) {
-            setPinnedMessageId((data.pinnedMessageId as string | null) ?? null)
-          }
-          return
-        }
-        if (type === "viewer_count" && typeof data.count === "number") {
-          onViewerCount?.(data.count)
-          return
-        }
-        if (type === "chat_message" && data.message && typeof data.message === "object") {
-          const msg = data.message as ChatMessage
-          setMessages((prev) => {
-            if (prev.some((m) => m.id === msg.id)) return prev
-            return [...prev, msg].slice(-50)
-          })
-          return
-        }
-        if (type === "gift" && data.gift && data.event) {
-          onRemoteGift?.({
-            event: data.event as RemoteGiftPayload["event"],
-            gift: data.gift as RemoteGiftPayload["gift"],
-            fromUserId: String(data.fromUserId ?? ""),
-          })
-          return
-        }
-        if (type === "pinned") {
-          const id = data.messageId
-          setPinnedMessageId(typeof id === "string" ? id : null)
-          return
-        }
-        if (type === "message_deleted" && typeof data.messageId === "string") {
-          setMessages((prev) => prev.filter((m) => m.id !== data.messageId))
-          setPinnedMessageId((p) => (p === data.messageId ? null : p))
-          return
-        }
+        ws = new WebSocket(url)
       } catch {
-        // ignore
+        setWsConnected(false)
+        return
       }
-    }
+      if (closed) {
+        ws.close()
+        return
+      }
+      wsRef.current = ws
 
-    pingRef.current = setInterval(() => {
-      if (ws.readyState === WebSocket.OPEN) {
-        ws.send(JSON.stringify({ type: "ping" }))
+      ws.onopen = () => {
+        if (!closed) setWsConnected(true)
       }
-    }, 25_000)
+      ws.onclose = () => {
+        if (!closed) setWsConnected(false)
+        wsRef.current = null
+      }
+      ws.onerror = () => {
+        if (!closed) setWsConnected(false)
+      }
+      ws.onmessage = (ev) => {
+        try {
+          const data = JSON.parse(String(ev.data)) as Record<string, unknown>
+          const type = String(data.type ?? "")
+          if (type === "connected") {
+            if (typeof data.viewerCount === "number") onViewerCount?.(data.viewerCount)
+            if (typeof data.pinnedMessageId === "string" || data.pinnedMessageId === null) {
+              setPinnedMessageId((data.pinnedMessageId as string | null) ?? null)
+            }
+            return
+          }
+          if (type === "viewer_count" && typeof data.count === "number") {
+            onViewerCount?.(data.count)
+            return
+          }
+          if (type === "chat_message" && data.message && typeof data.message === "object") {
+            const msg = data.message as ChatMessage
+            setMessages((prev) => {
+              if (prev.some((m) => m.id === msg.id)) return prev
+              return [...prev, msg].slice(-50)
+            })
+            return
+          }
+          if (type === "gift" && data.gift && data.event) {
+            onRemoteGift?.({
+              event: data.event as RemoteGiftPayload["event"],
+              gift: data.gift as RemoteGiftPayload["gift"],
+              fromUserId: String(data.fromUserId ?? ""),
+            })
+            return
+          }
+          if (type === "pinned") {
+            const id = data.messageId
+            setPinnedMessageId(typeof id === "string" ? id : null)
+            return
+          }
+          if (type === "message_deleted" && typeof data.messageId === "string") {
+            setMessages((prev) => prev.filter((m) => m.id !== data.messageId))
+            setPinnedMessageId((p) => (p === data.messageId ? null : p))
+            return
+          }
+        } catch {
+          // ignore
+        }
+      }
+
+      pingRef.current = setInterval(() => {
+        if (ws && ws.readyState === WebSocket.OPEN) {
+          ws.send(JSON.stringify({ type: "ping" }))
+        }
+      }, 25_000)
+    })()
 
     return () => {
       closed = true
       if (pingRef.current) clearInterval(pingRef.current)
       pingRef.current = null
-      ws.close()
+      wsRef.current?.close()
       wsRef.current = null
     }
   }, [liveId, userId, isLive, onViewerCount, onRemoteGift])

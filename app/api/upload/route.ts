@@ -16,6 +16,11 @@ import { analyzeIncomingUploadDNA, recordSuspiciousUpload, saveUploadDNA } from 
 import { buildVideoDNA } from "@/lib/contentDNA"
 import { createGuardianAlert, logGuardianActivity } from "@/lib/guardianControlStore"
 import { generateThumbnail } from "@/lib/generateThumbnail"
+import { requireAuthContext, requireRoles } from "@/lib/auth/authContext"
+import { uploadFormMetaSchema } from "@/lib/schemas/uploadFormMeta"
+import { jsonError } from "@/lib/errorHandler"
+import { zodErrorMessage } from "@/lib/zodErrorMessage"
+import { getDb } from "@/lib/firestore"
 
 const VIDEOS_DIR = path.join(process.cwd(), "public", "uploads", "videos")
 const THUMBS_DIR = path.join(process.cwd(), "public", "uploads", "thumbnails")
@@ -25,26 +30,45 @@ const MAX_THUMB_MB = 5
 
 export async function POST(request: Request) {
   try {
+    const auth = await requireAuthContext(request)
+    if (auth instanceof Response) return auth
+    const forbidden = requireRoles(auth, ["admin", "creator"])
+    if (forbidden) return forbidden
+
     const formData = await request.formData()
     const videoFile = formData.get("video") as File | null
-    const title = (formData.get("title") as string)?.trim()
-    const description = (formData.get("description") as string)?.trim() ?? ""
     const thumbFile = formData.get("thumbnail") as File | null
-    const categoryRaw = (formData.get("category") as string) ?? ""
-    const secondaryRaw = ((formData.get("secondaryTags") as string) ?? "").trim()
-    const durationRaw = formData.get("durationSeconds") as string | null
-    const creatorIdRaw = (formData.get("creatorId") as string | null)?.trim() || "c1"
-    const contentOriginRaw = (formData.get("contentOrigin") as string | null)?.trim()
 
-    if (contentOriginRaw !== "real") {
-      return NextResponse.json(
-        {
-          error:
-            "Choose Real Content on the upload page and use this endpoint for camera uploads. AI-generated posts must be published from AI Creator Studio.",
-          code: "WRONG_CONTENT_ORIGIN",
-        },
-        { status: 400 },
-      )
+    const metaRaw = {
+      title: String(formData.get("title") ?? "").trim(),
+      description: String(formData.get("description") ?? "").trim(),
+      category: String(formData.get("category") ?? ""),
+      secondaryTags: String(formData.get("secondaryTags") ?? "").trim(),
+      durationSeconds: formData.get("durationSeconds") as string | null,
+      contentOrigin: String(formData.get("contentOrigin") ?? "").trim() as "real",
+    }
+    const metaParsed = uploadFormMetaSchema.safeParse(metaRaw)
+    if (!metaParsed.success) {
+      return jsonError(zodErrorMessage(metaParsed.error), 400, "VALIDATION")
+    }
+    const meta = metaParsed.data
+    const title = meta.title
+    const description = meta.description
+    const categoryRaw = meta.category
+    const secondaryRaw = meta.secondaryTags
+    const durationRaw = meta.durationSeconds
+    const creatorIdRaw = auth.userId
+    let creatorUsername = "creator"
+    let creatorProfilePic = ""
+    try {
+      const userSnap = await getDb().collection("users").doc(creatorIdRaw).get()
+      if (userSnap.exists) {
+        const d = userSnap.data() as { username?: string; profilePic?: string }
+        creatorUsername = (d.username ?? creatorUsername).trim() || "creator"
+        creatorProfilePic = (d.profilePic ?? "").trim()
+      }
+    } catch {
+      /* keep fallback creator snapshot */
     }
 
     if (!videoFile?.size || !title) {
@@ -172,12 +196,20 @@ export async function POST(request: Request) {
 
     const entry: UploadedVideo = {
       id,
+      uid: creatorIdRaw,
+      username: creatorUsername,
+      userProfilePic: creatorProfilePic,
       title,
       description,
       videoUrl,
       thumbnailUrl,
       creatorId: creatorIdRaw,
       contentOrigin: "real",
+      likes: [],
+      likesCount: 0,
+      commentsCount: 0,
+      sharesCount: 0,
+      views: 0,
       contentHash: dna.sha256,
       contentSimHash: dna.simHash64Hex,
       category: primaryCat,

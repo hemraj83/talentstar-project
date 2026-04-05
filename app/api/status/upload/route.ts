@@ -4,6 +4,8 @@ import path from "path"
 import { apiError, logApiError } from "@/lib/api"
 import { createStatus, parseCategoryTag, parseStatusType } from "@/lib/statusStore"
 import { requireAuthenticatedUser } from "@/lib/auth/getAuthenticatedUser"
+import { statusUploadFormSchema } from "@/lib/schemas/statusUploadForm"
+import { zodErrorMessage } from "@/lib/zodErrorMessage"
 
 export async function POST(request: Request) {
   try {
@@ -12,12 +14,16 @@ export async function POST(request: Request) {
     const userId = auth.userId
     const formData = await request.formData()
 
-    const caption = String(formData.get("caption") ?? "").trim()
-    const categoryTag = parseCategoryTag(formData.get("categoryTag")) ?? "daily"
+    const fields = statusUploadFormSchema.safeParse({
+      caption: String(formData.get("caption") ?? "").trim(),
+      categoryTag: String(formData.get("categoryTag") ?? "").trim() || undefined,
+    })
+    if (!fields.success) return apiError(zodErrorMessage(fields.error), 400)
+    const caption = fields.data.caption
+    const categoryTag = parseCategoryTag(fields.data.categoryTag) ?? "daily"
     const file = formData.get("media") as unknown as File | null
 
     if (!file) return apiError("media file is required")
-    if (caption.length > 200) return apiError("caption must be 200 chars max")
 
     const mime = file.type || ""
     const type = parseStatusType(mime || file.name)

@@ -3,36 +3,31 @@ import { logApiError } from "@/lib/api"
 import { createSession } from "@/lib/liveStore"
 import type { StreamCategory } from "@/lib/types"
 import { creators } from "@/data/videos"
+import { requireAuthContext, requireRoles } from "@/lib/auth/authContext"
+import { parseJsonBody } from "@/lib/api/parseJsonBody"
+import { liveStartSchema } from "@/lib/schemas/liveStart"
+import { canUserStartLiveForCreator } from "@/lib/liveStartPolicy"
 
 export async function POST(request: Request) {
   try {
-    const body = (await request.json().catch(() => ({}))) as {
-      creatorId?: string
-      title?: string
-      category?: string
-      broadcasterUserId?: string
-      moderatorUserIds?: unknown[]
-      sports?: {
-        homeTeamName?: string
-        awayTeamName?: string
-        homeTeamId?: string | null
-        awayTeamId?: string | null
-      }
-    }
-    const creatorId = String(body.creatorId ?? "").trim().slice(0, 128)
-    const title = String(body.title ?? "").trim().slice(0, 200)
-    const category = (body.category ?? "live") as StreamCategory
-    const broadcasterUserId = String(body.broadcasterUserId ?? "").trim().slice(0, 128) || null
-    const moderatorUserIds = Array.isArray(body.moderatorUserIds)
-      ? body.moderatorUserIds
-          .map((x) => String(x ?? "").trim())
-          .filter((x) => x.length > 0)
-          .slice(0, 20)
-      : undefined
-    const sportsBody = body.sports
+    const auth = await requireAuthContext(request)
+    if (auth instanceof Response) return auth
+    const forbidden = requireRoles(auth, ["admin", "creator"])
+    if (forbidden) return forbidden
+
+    const parsed = await parseJsonBody(request, liveStartSchema)
+    if (!parsed.ok) return parsed.response
+
+    const body = parsed.data
+    const { creatorId, title, category, moderatorUserIds, sports: sportsBody } = body
+    const broadcasterUserId = auth.userId
 
     if (!creatorId) return NextResponse.json({ error: "creatorId is required" }, { status: 400 })
     if (!title) return NextResponse.json({ error: "title is required" }, { status: 400 })
+
+    if (!canUserStartLiveForCreator(auth, creatorId)) {
+      return NextResponse.json({ error: "Not authorized to go live for this channel" }, { status: 403 })
+    }
 
     const creator = creators.find((c) => c.id === creatorId)
     if (!creator || creator.id === "upload") return NextResponse.json({ error: "Creator not found" }, { status: 404 })
@@ -42,14 +37,7 @@ export async function POST(request: Request) {
       typeof sportsBody.homeTeamName === "string" &&
       typeof sportsBody.awayTeamName === "string"
 
-    if (hasSports && !broadcasterUserId) {
-      return NextResponse.json(
-        { error: "broadcasterUserId is required for sports (team vs team) broadcasts" },
-        { status: 400 },
-      )
-    }
-
-    const session = await createSession(creatorId, title, category, {
+    const session = await createSession(creatorId, title, category as StreamCategory, {
       broadcasterUserId,
       moderatorUserIds,
       sports: hasSports

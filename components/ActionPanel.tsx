@@ -1,18 +1,23 @@
 "use client"
 
+import type { ReactNode } from "react"
 import Link from "next/link"
 import { FaBookmark, FaComment, FaHeart, FaShare } from "react-icons/fa"
 
 export default function ActionPanel({
+  profileHref,
   creatorHandle,
   liked,
   likes,
   comments,
   saved,
+  saveBump,
+  likeBump,
   onLike,
   onComment,
   onShare,
   onSave,
+  giftSlot,
   onSupport,
   supportDisabled,
   supportLoading,
@@ -21,15 +26,22 @@ export default function ActionPanel({
   showStarBurst,
   insufficientAlert,
 }: {
+  /** Seed creators use `/creator/c1`; Firestore users use `/profile/handle`. */
+  profileHref: string
   creatorHandle: string
   liked: boolean
   likes: number
   comments: number
   saved: boolean
+  /** Brief scale animation on save toggle (TikTok-style feedback). */
+  saveBump?: boolean
+  likeBump?: boolean
   onLike: () => void
   onComment: () => void
   onShare: () => void
   onSave: () => void
+  /** Shorts: rail gift button (opens tip modal). */
+  giftSlot?: ReactNode
   onSupport?: () => void
   supportDisabled?: boolean
   supportLoading?: boolean
@@ -39,10 +51,17 @@ export default function ActionPanel({
   insufficientAlert?: boolean
 }) {
   return (
-    <div className="pointer-events-auto absolute right-2 top-1/2 z-20 flex -translate-y-1/2 flex-col items-center gap-3 sm:right-3">
+    <div className="pointer-events-auto absolute right-2 top-1/2 z-20 flex -translate-y-1/2 flex-col items-center gap-3.5 sm:right-3 sm:gap-4">
+      <style>{`
+        @keyframes tsActionPop {
+          0% { transform: scale(1); }
+          40% { transform: scale(1.18); }
+          100% { transform: scale(1); }
+        }
+      `}</style>
       <Link
-        href={`/profile/${creatorHandle}`}
-        className="ts-glow-hover grid h-12 w-12 place-items-center overflow-hidden rounded-2xl bg-white/5 ring-1 ring-white/10 hover:bg-white/10 ts-focus-ring"
+        href={profileHref}
+        className="ts-glow-hover ts-glass-pill grid h-12 w-12 place-items-center overflow-hidden rounded-2xl hover:bg-white/[0.07] ts-focus-ring"
         aria-label="Creator profile"
       >
         <span className="text-xs font-extrabold text-white">
@@ -52,7 +71,8 @@ export default function ActionPanel({
 
       <IconButton
         active={liked}
-        icon={<FaHeart className={liked ? "text-[var(--ts-accent)]" : ""} />}
+        bump={likeBump}
+        icon={<FaHeart className={liked ? "drop-shadow-[0_0_10px_rgba(236,72,153,0.45)]" : ""} style={liked ? { color: "var(--ts-accent)" } : undefined} />}
         label={likes}
         onClick={onLike}
         ariaLabel="Like"
@@ -75,12 +95,19 @@ export default function ActionPanel({
           insufficientAlert={insufficientAlert}
         />
       )}
+      {giftSlot}
       <IconButton
         active={saved}
-        icon={<FaBookmark className={saved ? "text-white" : ""} />}
-        label={0}
+        bump={saveBump}
+        icon={
+          <FaBookmark
+            className={saved ? "text-[var(--ts-accent)] drop-shadow-[0_0_8px_rgba(236,72,153,0.4)]" : ""}
+            style={saved ? { fill: "currentColor" } : undefined}
+          />
+        }
+        label={saved ? "Saved" : 0}
         onClick={onSave}
-        ariaLabel="Save"
+        ariaLabel={saved ? "Remove from saved" : "Save video"}
       />
     </div>
   )
@@ -103,7 +130,6 @@ function SupportIconButton({
   showStarBurst?: boolean
   insufficientAlert?: boolean
 }) {
-  const canSupport = typeof balance === "number" && balance >= 100
   const isDisabled = disabled || loading
   const insufficientCoins = typeof balance === "number" && balance < 100 && balance >= 0
   const title = insufficientCoins
@@ -130,7 +156,7 @@ function SupportIconButton({
         aria-label="Support (100 coins)"
         title={title}
       >
-        <div className="grid h-11 w-11 place-items-center rounded-2xl bg-black/35 ring-1 ring-white/10">
+        <div className="ts-glass-pill grid h-11 w-11 place-items-center rounded-2xl">
           <span
             className="text-[18px]"
             style={showStarBurst ? { animation: "tsStarBurst 400ms ease-out" } : undefined}
@@ -160,29 +186,44 @@ function IconButton({
   icon,
   label,
   active,
+  bump,
   onClick,
   ariaLabel,
 }: {
   icon: React.ReactNode
-  label: number
+  label: number | string
   active?: boolean
+  /** Play a short pop animation (e.g. after save). */
+  bump?: boolean
   onClick: () => void
   ariaLabel: string
 }) {
   return (
     <button
+      type="button"
       onClick={onClick}
       className={[
         "ts-glow-hover flex flex-col items-center gap-1 rounded-2xl px-2 py-2 text-white/85 transition hover:bg-white/5 ts-focus-ring",
-        active ? "bg-white/5 ring-1 ring-white/10" : "",
+        active ? "bg-white/5 ring-1 ring-[var(--ts-accent)]/25" : "",
       ].join(" ")}
       aria-label={ariaLabel}
+      aria-pressed={active === true ? true : undefined}
     >
-      <div className="grid h-11 w-11 place-items-center rounded-2xl bg-black/35 ring-1 ring-white/10">
+      <div
+        className={[
+          "ts-glass-pill grid h-11 w-11 place-items-center rounded-2xl transition-transform duration-300 ease-out",
+          bump ? "scale-110 [animation:tsActionPop_0.45s_cubic-bezier(0.22,1,0.36,1)]" : "",
+        ].join(" ")}
+      >
         <span className="text-[18px]">{icon}</span>
       </div>
-      {label ? (
-        <div className="text-[11px] font-semibold tabular-nums text-white/85">
+      {label !== 0 && label !== "" ? (
+        <div
+          className={[
+            "text-[11px] font-bold tabular-nums tracking-tight text-white/90 drop-shadow-[0_1px_2px_rgba(0,0,0,0.65)]",
+            active ? "text-[var(--ts-accent)]" : "",
+          ].join(" ")}
+        >
           {label}
         </div>
       ) : (

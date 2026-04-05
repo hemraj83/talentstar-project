@@ -14,7 +14,7 @@ export default function StatusUploadPage() {
   const [editedMime, setEditedMime] = useState<string>("")
   const [showEditor, setShowEditor] = useState(false)
   const [caption, setCaption] = useState("")
-  const [categoryTag, setCategoryTag] = useState("unique")
+  const categoryTag = "unique"
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 

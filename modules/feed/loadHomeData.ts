@@ -50,10 +50,6 @@ export async function loadHomePageData(): Promise<HomePageData> {
   const safeLive = Array.isArray(liveStreams) ? liveStreams : []
   const safeCreators = Array.isArray(creatorsEnriched) ? creatorsEnriched : []
 
-  if (process.env.NODE_ENV === "development") {
-    console.log("SSR videos:", safeRanked.length)
-  }
-
   // Always structured arrays; demo fallback ensured above when pools would be empty.
   return {
     rankedAll: safeRanked || [],

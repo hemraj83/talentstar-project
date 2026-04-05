@@ -16,6 +16,27 @@ function countVideosInItems(items: FeedItem[]): number {
   return items.filter((i) => i.type === "video").length
 }
 
+function trimItemsToMaxVideos(items: FeedItem[], maxVideos: number): FeedItem[] {
+  if (maxVideos <= 0) return []
+  let videoCount = 0
+  for (const it of items) if (it.type === "video") videoCount += 1
+  if (videoCount <= maxVideos) return items
+  const out: FeedItem[] = []
+  let keptVideos = 0
+  // Keep the most recent items by trimming from the head until <= maxVideos videos remain.
+  // (This is a memory cap; UI stays the same, just bounded.)
+  for (let i = items.length - 1; i >= 0; i--) {
+    const it = items[i]!
+    if (it.type === "video") {
+      if (keptVideos >= maxVideos) continue
+      keptVideos += 1
+    }
+    out.push(it)
+  }
+  out.reverse()
+  return out
+}
+
 export default function InfiniteVideoFeed({
   endpoint,
   seed,
@@ -54,6 +75,7 @@ export default function InfiniteVideoFeed({
   const skipFirstOriginRefetchRef = useRef(true)
 
   const sentinelRef = useRef<HTMLDivElement | null>(null)
+  const KEEP_MAX_VIDEOS = 48
 
   useEffect(() => {
     const start = initialItems ?? defaultItems
@@ -104,7 +126,7 @@ export default function InfiniteVideoFeed({
         const pageItems = Array.isArray(data.items)
           ? data.items
           : (Array.isArray(data.videos) ? data.videos.map((v) => ({ type: "video" as const, video: v })) : [])
-        setItems(pageItems)
+        setItems(trimItemsToMaxVideos(pageItems, KEEP_MAX_VIDEOS))
         offsetRef.current = countVideosInItems(pageItems)
         setHasMore(Boolean(data.hasMore))
         hasMoreRef.current = Boolean(data.hasMore)
@@ -145,7 +167,7 @@ export default function InfiniteVideoFeed({
             ? data.videos.map((v) => ({ type: "video" as const, video: v }))
             : []
         if (cancelled) return
-        setItems(pageItems)
+        setItems(trimItemsToMaxVideos(pageItems, KEEP_MAX_VIDEOS))
         offsetRef.current = countVideosInItems(pageItems)
         const nextHasMore = Boolean(data.hasMore)
         setHasMore(nextHasMore)
@@ -205,7 +227,7 @@ export default function InfiniteVideoFeed({
           : []
 
       if (pageItems.length) {
-        setItems((prev) => [...prev, ...pageItems])
+        setItems((prev) => trimItemsToMaxVideos([...prev, ...pageItems], KEEP_MAX_VIDEOS))
         offsetRef.current = nextOffset + countVideosInItems(pageItems)
       }
 

@@ -2,6 +2,8 @@
 
 import { useCallback, useState } from "react"
 import { useWalletOptional } from "@/components/providers/WalletProvider"
+import { useWalletSimOptional } from "@/components/wallet/WalletSimProvider"
+import useAnonUserId from "@/lib/useAnonUserId"
 import { PURCHASE_PACKAGES } from "@/lib/coinPackages"
 import { CREDENTIALS_INCLUDE, refreshAuthSession } from "@/lib/sessionClient"
 
@@ -25,7 +27,9 @@ function loadRazorpayScript(): Promise<void> {
 }
 
 export default function WalletDepositPage() {
+  const userId = useAnonUserId()
   const wallet = useWalletOptional()
+  const walletSim = useWalletSimOptional()
   const [busy, setBusy] = useState<string | null>(null)
   const [note, setNote] = useState<string | null>(null)
   const [err, setErr] = useState<string | null>(null)
@@ -56,6 +60,8 @@ export default function WalletDepositPage() {
         return
       }
       setNote(`Added ${data.coins?.toLocaleString() ?? ""} coins (demo instant credit).`)
+      const added = Math.floor(Number(data.coins) || 0)
+      if (userId && added > 0) walletSim?.grantCoins(userId, added)
       void wallet?.refresh()
     } finally {
       setBusy(null)
@@ -143,6 +149,8 @@ export default function WalletDepositPage() {
               return
             }
             setNote(`Payment successful. +${vr.coins?.toLocaleString() ?? ""} ⭐`)
+            const added = Math.floor(Number(vr.coins) || 0)
+            if (userId && added > 0) walletSim?.grantCoins(userId, added)
             void wallet?.refresh()
           },
           theme: { color: "#e11d48" },
@@ -155,7 +163,7 @@ export default function WalletDepositPage() {
         setBusy(null)
       }
     },
-    [wallet],
+    [wallet, walletSim, userId],
   )
 
   return (
@@ -181,7 +189,8 @@ export default function WalletDepositPage() {
           >
             <div className="text-lg font-bold text-white">{pkg.coins.toLocaleString()} ⭐</div>
             <div className="mt-1 text-sm text-white/50">
-              ~₹{pkg.priceInr ?? Math.round(pkg.priceUsd * 83)} · ${pkg.priceUsd} USD ref
+              ₹{pkg.rupees.toLocaleString("en-IN")} · ${pkg.priceUsd} USD ref
+              {pkg.bonusCoins > 0 ? ` · +${pkg.bonusCoins.toLocaleString("en-IN")} bonus coins` : ""}
             </div>
             <div className="mt-4 flex flex-wrap gap-2">
               <button

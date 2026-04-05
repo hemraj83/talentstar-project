@@ -1,20 +1,35 @@
-import { verifyAccessToken, readTokensFromRequest } from "@/lib/auth/jwtTokens"
+import {
+  readFirebaseSessionCookieFromRequest,
+  verifyFirebaseSessionCookie,
+} from "@/lib/auth/firebaseSessionCookie"
+import {
+  readTokensFromRequest,
+  verifyAccessTokenSession,
+} from "@/lib/auth/jwtTokens"
+import type { SessionUserClaims } from "@/lib/auth/sessionUserClaims"
 
-export type AuthenticatedUser = { userId: string }
+export type AuthenticatedUser = { userId: string; profile?: SessionUserClaims }
 
 /**
- * Returns the signed-in user from httpOnly **access** JWT only.
- * When expired, client must POST /api/auth/refresh (refresh cookie) then retry.
+ * Resolves the signed-in user from (in order):
+ * 1. httpOnly access JWT (`ts_access`)
+ * 2. Firebase session cookie (`session`) from Admin `createSessionCookie` / `verifySessionCookie`
  */
 export async function getAuthenticatedUser(request: Request): Promise<AuthenticatedUser | null> {
   try {
     const { access } = readTokensFromRequest(request)
-    if (!access) return null
-    const userId = await verifyAccessToken(access)
-    return userId ? { userId } : null
-  } catch (error) {
+    if (access) {
+      const session = await verifyAccessTokenSession(access)
+      if (session) return { userId: session.userId, profile: session.claims }
+    }
+    const firebaseSession = readFirebaseSessionCookieFromRequest(request)
+    if (firebaseSession) {
+      const fb = await verifyFirebaseSessionCookie(firebaseSession)
+      if (fb) return fb
+    }
+    return null
+  } catch {
     // Auth should never crash API handlers; callers decide whether auth is optional or required.
-    console.error("[CRITICAL ERROR] getAuthenticatedUser failed", error)
     return null
   }
 }
@@ -24,23 +39,21 @@ export async function getAuthenticatedUser(request: Request): Promise<Authentica
  */
 export async function requireAuthenticatedUser(
   request: Request,
-): Promise<{ userId: string } | Response> {
-  let user: { userId: string } | null = null
+): Promise<AuthenticatedUser | Response> {
+  let user: AuthenticatedUser | null = null
 
   try {
     user = await getAuthenticatedUser(request)
-  } catch (error) {
-    // Defensive: getAuthenticatedUser already catches, but keep this guard for migration safety.
-    console.error("Auth error:", error)
+  } catch {
+    /* ignore */
   }
 
   if (!user?.userId) {
     try {
       const { jsonError } = await import("@/lib/errorHandler")
       return jsonError("Authentication required", 401, "AUTH_REQUIRED")
-    } catch (error) {
-      console.error("[CRITICAL ERROR] auth error response failed", error)
-      return Response.json({ error: "Unauthorized" }, { status: 401 })
+    } catch {
+      return Response.json({ success: false, error: "Unauthorized", code: "AUTH_REQUIRED" }, { status: 401 })
     }
   }
 

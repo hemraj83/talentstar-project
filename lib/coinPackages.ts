@@ -1,27 +1,56 @@
 /**
- * Star Coin purchase packages — USD base for non-INR; INR shelf prices for Indian UX.
- * Server validates packageId on purchase; never trust client price.
+ * Star Coin purchase packages — coins always derived from INR shelf price × COIN_CONFIG.
+ * Server validates packageId; amounts stay in sync with WalletSim / navbar.
  */
+
+import { coinsForRupees } from "@/lib/coinConfig"
+
+export type PurchasePackageDef = {
+  id: string
+  /** INR charged (Razorpay / display). */
+  rupees: number
+  priceUsd: number
+  /** Extra coins on top of rupees × INR_TO_COINS (promos). */
+  bonusCoins?: number
+}
+
+const PACKAGE_DEFS: readonly PurchasePackageDef[] = [
+  { id: "starter", rupees: 100, priceUsd: 1.2 },
+  { id: "value", rupees: 500, priceUsd: 6 },
+  { id: "pro", rupees: 1000, priceUsd: 12 },
+  { id: "mega", rupees: 5000, priceUsd: 60 },
+] as const
 
 export type PurchasePackage = {
   id: string
   coins: number
+  rupees: number
   priceUsd: number
-  /** Fixed rupee shelf price; if omitted, coins × coinValueInr is used */
-  priceInr?: number
+  priceInr: number
+  bonusCoins: number
 }
 
-export const PURCHASE_PACKAGES: readonly PurchasePackage[] = [
-  { id: "starter", coins: 10_000, priceUsd: 1.2, priceInr: 100 },
-  { id: "value", coins: 60_000, priceUsd: 6, priceInr: 500 },
-  { id: "pro", coins: 130_000, priceUsd: 13, priceInr: 1000 },
-  { id: "mega", coins: 800_000, priceUsd: 80, priceInr: 5000 },
-]
+function buildPackage(def: PurchasePackageDef): PurchasePackage {
+  const bonus = def.bonusCoins ?? 0
+  const coins = coinsForRupees(def.rupees, bonus)
+  return {
+    id: def.id,
+    rupees: def.rupees,
+    priceUsd: def.priceUsd,
+    priceInr: def.rupees,
+    bonusCoins: bonus,
+    coins,
+  }
+}
 
-export type PurchasePackageId = PurchasePackage["id"]
+export const PURCHASE_PACKAGES: readonly PurchasePackage[] = PACKAGE_DEFS.map(buildPackage)
+
+export type PurchasePackageId = (typeof PURCHASE_PACKAGES)[number]["id"]
 
 export function getPackageById(id: string): PurchasePackage | null {
   const p = PURCHASE_PACKAGES.find((x) => x.id === id)
   return p ?? null
 }
 
+/** Navbar / sim: same rows as server packages. */
+export const COIN_PACK_ROWS: readonly PurchasePackage[] = PURCHASE_PACKAGES

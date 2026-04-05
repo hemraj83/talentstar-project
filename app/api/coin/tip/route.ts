@@ -1,10 +1,12 @@
+// ⚠️ UNUSED / EXTERNAL API
+// verify before deletion
+
 import { NextResponse } from "next/server"
 import { apiError, logApiError } from "@/lib/api"
 import { requireAuthenticatedUser } from "@/lib/auth/getAuthenticatedUser"
-import { distributeWithRevenueSplit } from "@/lib/wallet"
-import { getReferrer } from "@/lib/referralStore"
+import { handleTip } from "@/lib/tip"
 import { recordTip } from "@/lib/tipTriggersStore"
-import { addCoins, getBalance, PLATFORM_USER_ID } from "@/lib/wallet"
+import { addCoins, PLATFORM_USER_ID } from "@/lib/wallet"
 import { createTransaction } from "@/lib/transactions"
 import { addGoalFunding } from "@/lib/creatorGoalsStore"
 import { consumeCoinActionRate } from "@/lib/coinRateLimiter"
@@ -25,8 +27,9 @@ import { coinTipSchema } from "@/lib/schemas/authSession"
 import { getIdempotentResponse, setIdempotentResponse } from "@/lib/idempotency"
 import { jsonError } from "@/lib/errorHandler"
 import { zodErrorMessage } from "@/lib/zodErrorMessage"
-
-const MIN_TIP_COINS = 100
+import { isFirebaseAuthEnabled } from "@/lib/auth/firebaseEnabled"
+import { incrementUserCoins } from "@/lib/wallet.server"
+import { MIN_TIP_COINS } from "@/lib/tipGifts"
 
 export async function POST(request: Request) {
   try {
@@ -47,7 +50,7 @@ export async function POST(request: Request) {
       return jsonError(msg, 400, "VALIDATION")
     }
 
-    const { toUserId, videoId, amount, idempotencyKey } = parsed.data
+    const { toUserId, videoId, amount, idempotencyKey, giftId } = parsed.data
 
     if (amount < MIN_TIP_COINS) {
       return apiError(`Minimum tip is ${MIN_TIP_COINS} coins`, 400)
@@ -114,23 +117,27 @@ export async function POST(request: Request) {
     const totalTipsBefore = await getTotalTipsSentByUser(userId)
     const isFirstTip = totalTipsBefore === 0
 
-    const res = await distributeWithRevenueSplit(userId, toUserId, amount, {
-      type: "tip",
+    const res = await handleTip({
+      viewerId: userId,
+      creatorId: toUserId,
+      amount,
       videoId: vid,
+      idempotencyKey: idempotencyKey ?? "",
+      giftId: giftId ?? null,
     })
 
     invalidateWalletCache(userId)
     invalidateWalletCache(toUserId)
-    if (res.split.referrerAmount > 0) {
-      const referrerId = await getReferrer(userId)
-      if (referrerId) invalidateWalletCache(referrerId)
-    }
 
     const streakMeta = await recordTip(userId, toUserId, amount, vid)
-    addGoalFunding(toUserId, res.split.creatorAmount).catch(() => {})
+    addGoalFunding(toUserId, res.split.creator).catch(() => {})
 
     if (streakMeta.bonusCoins > 0) {
-      await addCoins(userId, streakMeta.bonusCoins, { bucket: "main" })
+      if (isFirebaseAuthEnabled()) {
+        await incrementUserCoins(userId, streakMeta.bonusCoins)
+      } else {
+        await addCoins(userId, streakMeta.bonusCoins, { bucket: "main" })
+      }
       await createTransaction({
         fromUserId: PLATFORM_USER_ID,
         toUserId: userId,
@@ -159,8 +166,8 @@ export async function POST(request: Request) {
     if (tipVideo) void recordProfileTip(userId, tipVideo.category, amount)
 
     const payload = {
-      success: res.success,
-      newBalance: streakMeta.bonusCoins > 0 ? await getBalance(userId) : res.newBalance,
+      success: true,
+      newBalance: res.newBalance + (streakMeta.bonusCoins > 0 ? streakMeta.bonusCoins : 0),
       amount,
       isFirstTip,
       message: `You sent ⭐${amount.toLocaleString()} love`,

@@ -1,14 +1,11 @@
 "use client"
 
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useEffect, useMemo, useState } from "react"
 import { FaLock } from "react-icons/fa"
 import { useWalletOptional } from "@/components/providers/WalletProvider"
-import {
-  bootstrapAuthSession,
-  refreshAuthSession,
-  CREDENTIALS_INCLUDE,
-} from "@/lib/sessionClient"
+import { refreshAuthSession, CREDENTIALS_INCLUDE } from "@/lib/sessionClient"
 import { createClientId } from "@/lib/clientId"
+import { useWalletSimOptional } from "@/components/wallet/WalletSimProvider"
 
 type ReferralData = {
   earnings: number
@@ -29,12 +26,22 @@ async function fetchReferralEarnings(): Promise<ReferralData | null> {
 
 export default function ReferralEarningsCard({ userId }: { userId: string | null }) {
   const wallet = useWalletOptional()
+  const walletSim = useWalletSimOptional()
   const [data, setData] = useState<ReferralData | null>(null)
   const [upgrading, setUpgrading] = useState(false)
 
   const load = useCallback(async () => {
     if (!userId) return
-    await bootstrapAuthSession(userId)
+    if (walletSim) {
+      const d = walletSim.getReferralDashboard(userId)
+      setData({
+        earnings: d.referralEarnings,
+        userType: "sim",
+        canEarn: true,
+        upgradeMessage: null,
+      })
+      return
+    }
     const d = await fetchReferralEarnings()
     setData(d)
   }, [userId])
@@ -47,7 +54,6 @@ export default function ReferralEarningsCard({ userId }: { userId: string | null
     if (!userId) return
     setUpgrading(true)
     try {
-      await bootstrapAuthSession(userId)
       const idempotencyKey = createClientId("up")
       let res = await fetch("/api/upgrade", {
         method: "POST",
@@ -76,12 +82,15 @@ export default function ReferralEarningsCard({ userId }: { userId: string | null
 
   if (!userId) return null
 
+  const canEarn = data?.canEarn ?? true
+  const earnings = useMemo(() => (typeof data?.earnings === "number" ? data.earnings : 0), [data?.earnings])
+
   return (
     <div className="ts-card rounded-2xl border border-white/10 p-5">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <span className="text-sm font-semibold text-white">Referral earnings</span>
-          {data && !data.canEarn && (
+          {data && !canEarn && (
             <span
               className="inline-flex items-center gap-1 rounded-full bg-amber-500/20 px-2 py-0.5 text-xs font-medium text-amber-400"
               title="Upgrade to earn"
@@ -92,11 +101,11 @@ export default function ReferralEarningsCard({ userId }: { userId: string | null
           )}
         </div>
         <span className="text-lg font-bold text-[var(--ts-accent)]">
-          ⭐{data?.earnings?.toLocaleString() ?? "0"}
+          ⭐{earnings.toLocaleString()}
         </span>
       </div>
 
-      {data && !data.canEarn && (
+      {data && !canEarn && (
         <div className="mt-4 space-y-3">
           <p className="text-sm text-white/70">{data.upgradeMessage}</p>
           <div className="flex flex-wrap gap-2">
@@ -118,7 +127,7 @@ export default function ReferralEarningsCard({ userId }: { userId: string | null
         </div>
       )}
 
-      {data?.canEarn && (
+      {canEarn && (
         <p className="mt-2 text-xs text-white/50">
           Earn 10% when people you refer tip creators. Pro & Elite only.
         </p>

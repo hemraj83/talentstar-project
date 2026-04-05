@@ -7,11 +7,17 @@ import ActionPanel from "@/components/ActionPanel"
 import CommentsModal, { type ShortComment } from "@/components/CommentsModal"
 import useAnonUserId from "@/lib/useAnonUserId"
 import { useWalletOptional } from "@/components/providers/WalletProvider"
+import { useWalletSimOptional } from "@/components/wallet/WalletSimProvider"
 import { creators } from "@/data/videos"
 import { formatCount } from "@/lib/format"
 import ImageWithFallback from "@/components/ui/ImageWithFallback"
+import { getShortsSoundOn, setShortsSoundOn } from "@/lib/shortsSoundPreference"
+import { isVideoSaved, toggleSavedVideo } from "@/lib/savedVideosStore"
 import { safePlayMedia } from "@/lib/uxSafe"
+import TipButton from "@/components/talent/TipButton"
+import TipVideoGiftOverlay from "@/components/tip/TipVideoGiftOverlay"
 
+/** One Shorts slide: video engine + stacked overlays + action rail + comments + wallet/sim supporters. */
 export type ShortVideo = {
   id: string
   videoUrl: string
@@ -50,7 +56,8 @@ type Props = {
   item: ShortVideo
   isActive: boolean
   shouldPreload: boolean
-  nextVideoUrl?: string | null
+  /** When the active slide’s `<video>` errors, parent may auto-advance. */
+  onActiveVideoError?: () => void
   onEnded?: () => void
   containerClassName?: string
 }
@@ -59,13 +66,17 @@ function ShortVideoCardComponent({
   item,
   isActive,
   shouldPreload,
-  nextVideoUrl,
+  onActiveVideoError,
   onEnded,
   containerClassName,
 }: Props) {
+  // Refs & state span playback, overlays, action rail, comments, and wallet.
+  // Section headers below mark where each domain’s logic continues (order follows hooks rules).
   const videoRef = useRef<HTMLVideoElement | null>(null)
   const lastTapRef = useRef<number>(0)
   const muteTapTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const saveBumpTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const likeBumpTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const longPressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const muteIconTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const heartTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -73,7 +84,11 @@ function ShortVideoCardComponent({
 
   const [liked, setLiked] = useState(false)
   const [likes, setLikes] = useState(item.likes)
+  /** false until after mount — localStorage in useState breaks SSR/client hydration match. */
   const [saved, setSaved] = useState(false)
+  const [saveBump, setSaveBump] = useState(false)
+  const [likeBump, setLikeBump] = useState(false)
+  /** true until after mount — matches server; real preference from localStorage in useEffect. */
   const [muted, setMuted] = useState(true)
   const [progress, setProgress] = useState(0)
   const [showHeart, setShowHeart] = useState(false)
@@ -84,23 +99,33 @@ function ShortVideoCardComponent({
   const [mediaReady, setMediaReady] = useState(false)
   const [showMuteIcon, setShowMuteIcon] = useState(false)
   const [videoError, setVideoError] = useState(false)
+  /* Support rail: `handleSupport` + feedback state are implemented but `ActionPanel` is called with
+   * `onSupport={undefined}` (product choice). Fetch + handlers stay for future wiring. */
+  /* eslint-disable @typescript-eslint/no-unused-vars -- first tuple element unread until rail enabled */
   const [showStarBurst, setShowStarBurst] = useState(false)
   const [insufficientAlert, setInsufficientAlert] = useState(false)
   const [supportCount, setSupportCount] = useState<number>(0)
   const [supportLoading, setSupportLoading] = useState(false)
+  /* eslint-enable @typescript-eslint/no-unused-vars */
   const [quickCommentOpen, setQuickCommentOpen] = useState(false)
   const [quickCommentDraft, setQuickCommentDraft] = useState("")
   const [quickCommentSubmitting, setQuickCommentSubmitting] = useState(false)
 
   const userId = useAnonUserId()
   const wallet = useWalletOptional()
+  const walletSim = useWalletSimOptional()
+  const supporters = walletSim ? walletSim.getTopSupporters(item.id, 3) : []
 
   const lastWatchTickAtRef = useRef<number | null>(null)
   const watchTickTimeoutRef = useRef<number | null>(null)
   const sessionWatchTimeRef = useRef(0)
   const durationRef = useRef(0)
   const sessionReportedRef = useRef(false)
+  const mutedRef = useRef(muted)
 
+  // ---------------------------------------------------------------------------
+  // LIKES — server sync when slide is active; in-flight guard.
+  // ---------------------------------------------------------------------------
   const likeInFlightRef = useRef(false)
   const didHydrateLikeForVideoRef = useRef<string | null>(null)
 
@@ -111,9 +136,19 @@ function ShortVideoCardComponent({
       if (muteIconTimerRef.current) clearTimeout(muteIconTimerRef.current)
       if (heartTimerRef.current) clearTimeout(heartTimerRef.current)
       if (muteTapTimerRef.current) clearTimeout(muteTapTimerRef.current)
+      if (saveBumpTimerRef.current) clearTimeout(saveBumpTimerRef.current)
+      if (likeBumpTimerRef.current) clearTimeout(likeBumpTimerRef.current)
     }
   }, [])
 
+  useEffect(() => {
+    mutedRef.current = muted
+  }, [muted])
+
+  // ---------------------------------------------------------------------------
+  // VIDEO PLAYBACK (effects) — mute↔element, active-slide play/pause, single-
+  // player coordination (`ts_video_playing`), progress, buffering.
+  // ---------------------------------------------------------------------------
   // Sync muted state to video element (single source of truth)
   useEffect(() => {
     const el = videoRef.current
@@ -126,15 +161,45 @@ function ShortVideoCardComponent({
     setMediaReady(false)
   }, [item.id])
 
-  // Play when active, pause when not; smooth behavior
+  useEffect(() => {
+    setSaved(isVideoSaved(item.id))
+  }, [item.id])
+
+  useEffect(() => {
+    setMuted(!getShortsSoundOn())
+  }, [])
+
+  useEffect(() => {
+    const onSavedChanged = () => setSaved(isVideoSaved(item.id))
+    window.addEventListener("ts_saved_videos_changed", onSavedChanged)
+    return () => window.removeEventListener("ts_saved_videos_changed", onSavedChanged)
+  }, [item.id])
+
+  // Play when active, pause when not; sync UI if browser forces muted autoplay
   useEffect(() => {
     const el = videoRef.current
     if (!el) return
-    if (isActive) {
-      void safePlayMedia(el, { context: "ShortVideoCard", mutedFallback: true })
-    } else {
+    if (!isActive) {
       el.pause()
+      return
     }
+    let cancelled = false
+    void (async () => {
+      await safePlayMedia(el, { context: "ShortVideoCard", mutedFallback: true })
+      if (cancelled) return
+      if (!mutedRef.current && el.muted) setMuted(true)
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [isActive])
+
+  /** Do NOT strip `src` when inactive — neighbors stay mounted in Shorts WINDOW; removing `src`
+   *  breaks the next slide (black screen + spinner forever). Pause only. */
+  useEffect(() => {
+    const el = videoRef.current
+    if (!el || isActive) return
+    el.pause()
   }, [isActive])
 
   useEffect(() => {
@@ -168,7 +233,7 @@ function ShortVideoCardComponent({
     }
     el.addEventListener("timeupdate", onTimeUpdate)
     return () => el.removeEventListener("timeupdate", onTimeUpdate)
-  }, [])
+  }, [item.id, item.videoUrl])
 
   // Buffering / loading state
   useEffect(() => {
@@ -188,12 +253,18 @@ function ShortVideoCardComponent({
       el.removeEventListener("playing", onPlaying)
       el.removeEventListener("stalled", onStalled)
     }
-  }, [])
+  }, [item.id, item.videoUrl])
 
+  // ---------------------------------------------------------------------------
+  // UI OVERLAY (video surface) — mute toggle + transient mute icon; heart burst;
+  // tap / double-tap / long-press handlers wired to `<video>`.
+  // ---------------------------------------------------------------------------
   const toggleMute = useCallback(() => {
     setMuted((m) => {
+      const nextMuted = !m
       if (!m) volumeBeforeMuteRef.current = videoRef.current?.volume ?? 0.8
-      return !m
+      setShortsSoundOn(!nextMuted)
+      return nextMuted
     })
     setShowMuteIcon(true)
     if (muteIconTimerRef.current) clearTimeout(muteIconTimerRef.current)
@@ -235,6 +306,10 @@ function ShortVideoCardComponent({
     [item.id, item.category, userId],
   )
 
+  // ---------------------------------------------------------------------------
+  // VIDEO PLAYBACK (continued) — watch-time ticks + session POST while active;
+  // duration from `loadedmetadata`.
+  // ---------------------------------------------------------------------------
   const reportWatchSession = useCallback(async () => {
     if (sessionReportedRef.current || !userId) return
     sessionReportedRef.current = true
@@ -267,7 +342,7 @@ function ShortVideoCardComponent({
     if (el.duration && Number.isFinite(el.duration)) durationRef.current = el.duration
     el.addEventListener("loadedmetadata", onMeta)
     return () => el.removeEventListener("loadedmetadata", onMeta)
-  }, [])
+  }, [item.id, item.videoUrl])
 
   // Reset session when card becomes active; report when user swipes away
   useEffect(() => {
@@ -374,13 +449,26 @@ function ShortVideoCardComponent({
     }
   }, [isActive, item.id, userId])
 
+  // ---------------------------------------------------------------------------
+  // ACTION RAIL — like toggle (panel + double-tap); uses `syncLike` above.
+  // ---------------------------------------------------------------------------
+  const pulseLikeButton = useCallback(() => {
+    setLikeBump(true)
+    if (likeBumpTimerRef.current) clearTimeout(likeBumpTimerRef.current)
+    likeBumpTimerRef.current = setTimeout(() => {
+      setLikeBump(false)
+      likeBumpTimerRef.current = null
+    }, 450)
+  }, [])
+
   const like = useCallback(() => {
     if (liked) return
     setLiked(true)
     setLikes((n) => n + 1)
     triggerHeart()
+    pulseLikeButton()
     void syncLike(true)
-  }, [liked, syncLike, triggerHeart])
+  }, [liked, syncLike, triggerHeart, pulseLikeButton])
 
   const DOUBLE_TAP_MS = 380
 
@@ -435,15 +523,21 @@ function ShortVideoCardComponent({
 
   const handleLike = useCallback(() => {
     const next = !liked
-    if (next) triggerHeart()
+    if (next) {
+      triggerHeart()
+      pulseLikeButton()
+    }
     setLiked(next)
     setLikes((n) => Math.max(0, n + (next ? 1 : -1)))
     void syncLike(next)
-  }, [liked, syncLike, triggerHeart])
+  }, [liked, syncLike, triggerHeart, pulseLikeButton])
 
   const handleComment = useCallback(() => setQuickCommentOpen((v) => !v), [])
   const handleCloseComments = useCallback(() => setCommentsOpen(false), [])
 
+  // ---------------------------------------------------------------------------
+  // COMMENTS — POST/list via `/api/comments`; modal + quick composer state.
+  // ---------------------------------------------------------------------------
   const addComment = useCallback(
     async (message: string): Promise<ShortComment | null> => {
       if (!userId) throw new Error("You need to be logged in to comment.")
@@ -482,7 +576,7 @@ function ShortVideoCardComponent({
     [item.id, userId],
   )
 
-  // Load comments when the quick comment popup opens.
+  // Load comments when the full comments modal opens (`commentsOpen`).
   useEffect(() => {
     if (!commentsOpen) return
 
@@ -518,6 +612,10 @@ function ShortVideoCardComponent({
     }
   }, [commentsOpen, item.id, item.comments])
 
+  // ---------------------------------------------------------------------------
+  // WALLET / SUPPORTERS — support count API; `WalletProvider` + `WalletSim` tip
+  // rail; coin transfer on support; top-supporters UI from sim.
+  // ---------------------------------------------------------------------------
   // Fetch support count when card becomes active
   useEffect(() => {
     if (!isActive || !item.creatorId) return
@@ -541,10 +639,13 @@ function ShortVideoCardComponent({
     }
   }, [isActive, item.id, item.creatorId])
 
+  // Supporters leaderboard is now derived from WalletSim state (single source of truth).
+
   const supportInFlightRef = useRef(false)
   const starBurstTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const insufficientTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- not passed to `ActionPanel` yet
   const handleSupport = useCallback(async () => {
     if (!userId || !item.creatorId || supportInFlightRef.current || !wallet) return
     const balance = wallet.balance
@@ -598,6 +699,9 @@ function ShortVideoCardComponent({
     }
   }, [])
 
+  // ---------------------------------------------------------------------------
+  // ACTION RAIL — share & save (`ActionPanel`); not wallet/tip (see WALLET).
+  // ---------------------------------------------------------------------------
   const handleShare = useCallback(() => {
     const origin = typeof window !== "undefined" ? window.location.origin : ""
     const url = `${origin}/video/${item.id}`
@@ -609,8 +713,18 @@ function ShortVideoCardComponent({
       void navigator.clipboard.writeText(url)
     }
   }, [item.id, item.caption])
-  const handleSave = useCallback(() => setSaved((v) => !v), [])
+  const handleSave = useCallback(() => {
+    const next = toggleSavedVideo(item.id)
+    setSaved(next)
+    setSaveBump(true)
+    if (saveBumpTimerRef.current) clearTimeout(saveBumpTimerRef.current)
+    saveBumpTimerRef.current = setTimeout(() => {
+      setSaveBump(false)
+      saveBumpTimerRef.current = null
+    }, 450)
+  }, [item.id])
 
+  // COMMENTS (continued) — submit quick composer then open full modal.
   const submitQuickComment = useCallback(async () => {
     const message = quickCommentDraft.trim()
     if (!message || quickCommentSubmitting) return
@@ -630,10 +744,16 @@ function ShortVideoCardComponent({
     [item.user.handle],
   )
 
+  const creatorProfileHref = useMemo(() => {
+    if (item.creatorId) return `/creator/${encodeURIComponent(item.creatorId)}`
+    if (item.user.handle === "you") return "/creator/upload"
+    return `/profile/${encodeURIComponent(item.user.handle)}`
+  }, [item.creatorId, item.user.handle])
+
   const containerClass = useMemo(
     () =>
       [
-        "relative w-full snap-start overflow-hidden rounded-3xl border border-white/10 bg-black ring-1 ring-white/5",
+        "relative w-full snap-start overflow-hidden rounded-3xl border border-white/[0.09] bg-black shadow-[0_28px_90px_-28px_rgba(0,0,0,0.92)] ring-1 ring-white/[0.06]",
         containerClassName ?? "h-[calc(100svh-92px)] min-h-[calc(100svh-92px)]",
       ].join(" "),
     [containerClassName],
@@ -641,13 +761,14 @@ function ShortVideoCardComponent({
 
   return (
     <div className={containerClass}>
+      {/* VIDEO PLAYBACK — error fallback, loading pulse, `<video>` */}
       {videoError ? (
-        <div className="flex h-full w-full flex-col items-center justify-center gap-4 bg-zinc-900/95 p-6 text-center">
-          <div className="flex h-16 w-16 items-center justify-center rounded-full bg-zinc-800 ring-1 ring-white/10">
+        <div className="flex h-full w-full flex-col items-center justify-center gap-5 bg-gradient-to-b from-zinc-900/98 to-black p-8 text-center">
+          <div className="flex h-[4.5rem] w-[4.5rem] items-center justify-center rounded-2xl bg-zinc-800/90 shadow-lg ring-1 ring-white/[0.08]">
             <span className="text-3xl" aria-hidden>⚠️</span>
           </div>
-          <p className="text-sm font-medium text-white/90">Video unavailable</p>
-          <p className="text-xs text-white/60">This video could not be loaded.</p>
+          <p className="text-sm font-semibold tracking-tight text-white/95">Video unavailable</p>
+          <p className="max-w-[16rem] text-xs leading-relaxed text-white/55">This video could not be loaded.</p>
         </div>
       ) : (
         <>
@@ -669,7 +790,11 @@ function ShortVideoCardComponent({
           muted={muted}
           preload={shouldPreload ? "auto" : "metadata"}
           onLoadedData={() => setMediaReady(true)}
-          onError={() => setVideoError(true)}
+          onCanPlay={() => setMediaReady(true)}
+          onError={() => {
+            setVideoError(true)
+            if (isActive) onActiveVideoError?.()
+          }}
           onEnded={() => {
             if (!isActive) return
             void reportWatchSession()
@@ -685,25 +810,15 @@ function ShortVideoCardComponent({
         />
         </>
       )}
-      {shouldPreload && nextVideoUrl ? (
-        <video
-          src={nextVideoUrl}
-          className="pointer-events-none fixed left-[-9999px] top-0 h-px w-px opacity-0"
-          muted
-          playsInline
-          preload="metadata"
-          aria-hidden
-          tabIndex={-1}
-        />
-      ) : null}
 
+      {/* UI OVERLAY — scrim, buffering spinner, progress, heart, mute icon, sound hint, AI badge */}
       {/* Gradient overlay (hide when video error) */}
       {!videoError && (
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/75 via-black/0 to-black/15" />
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-black/25" />
       )}
 
       {/* Loading spinner when buffering (hide when video error) */}
-      {!videoError && buffering && (
+      {!videoError && isActive && buffering && mediaReady && (
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/20">
           <div className="h-12 w-12 animate-spin rounded-full border-2 border-white/20 border-t-white" aria-hidden />
         </div>
@@ -741,11 +856,19 @@ function ShortVideoCardComponent({
         )}
       </div>
 
-      {/* Persistent mute hint (top) */}
-      <div className="pointer-events-none absolute left-4 top-4 flex items-center gap-2 rounded-full bg-black/50 px-3 py-2 text-xs font-semibold text-white ring-1 ring-white/10">
-        {muted ? <FaVolumeMute className="h-3.5 w-3.5" /> : <FaVolumeUp className="h-3.5 w-3.5 text-[var(--ts-accent)]" />}
-        <span>{muted ? "Tap to unmute" : "Tap to mute"}</span>
-      </div>
+      {/* WALLET / GIFTS — floating tip UI for this `videoId` */}
+      <TipVideoGiftOverlay videoId={item.id} />
+
+      {/* TikTok-style: only show hint while muted; tap video anywhere to toggle */}
+      {muted ? (
+        <div className="pointer-events-none absolute left-4 top-4 flex max-w-[min(100%,18rem)] flex-col gap-1 rounded-2xl bg-black/55 px-3.5 py-2.5 text-left ring-1 ring-white/15 backdrop-blur-sm">
+          <div className="flex items-center gap-2 text-xs font-bold text-white">
+            <FaVolumeMute className="h-4 w-4 shrink-0" aria-hidden />
+            <span>Sound off</span>
+          </div>
+          <p className="text-[11px] font-medium leading-snug text-white/85">Tap video to turn sound on</p>
+        </div>
+      ) : null}
 
       {item.contentType === "ai" ? (
         <div className="pointer-events-none absolute right-4 top-14 rounded-full bg-violet-600/90 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-white ring-1 ring-violet-300/40">
@@ -762,7 +885,7 @@ function ShortVideoCardComponent({
         }
       `}</style>
 
-      {/* Creator overlay */}
+      {/* UI OVERLAY (continued) — creator row, caption, music; top-supporter chip uses WALLET data */}
       <div className="pointer-events-none absolute bottom-6 left-4 right-[4.75rem] max-w-[min(100%,calc(100%-5.5rem))]">
         <div className="flex items-center gap-2">
           {creator ? (
@@ -779,8 +902,13 @@ function ShortVideoCardComponent({
           {creator ? (
             <span className="text-xs text-white/65">{formatCount(creator.followers)} followers</span>
           ) : null}
+          {supporters[0]?.userId ? (
+            <span className="pointer-events-none inline-flex items-center gap-1 rounded-full border border-amber-400/25 bg-amber-500/10 px-2 py-1 text-[10px] font-semibold text-amber-100">
+              👑 Top Supporter
+            </span>
+          ) : null}
           <Link
-            href={`/profile/${item.user.handle}`}
+            href={creatorProfileHref}
             className="pointer-events-auto rounded-full bg-white/10 px-3 py-1 text-xs font-semibold text-white ring-1 ring-white/10 hover:bg-white/15 ts-focus-ring"
           >
             Profile
@@ -790,25 +918,62 @@ function ShortVideoCardComponent({
         <p className="mt-2 text-xs text-white/70">{item.music ?? "♪ Original audio"}</p>
       </div>
 
+      {/* ACTION RAIL — like, comment entry, share, save; gift slot = TipButton */}
       <ActionPanel
+        profileHref={creatorProfileHref}
         creatorHandle={item.user.handle}
         liked={liked}
         likes={likes}
         comments={commentsCount}
         saved={saved}
+        saveBump={saveBump}
+        likeBump={likeBump}
         onLike={handleLike}
         onComment={handleComment}
         onShare={handleShare}
         onSave={handleSave}
-        onSupport={item.creatorId && wallet ? handleSupport : undefined}
-        supportDisabled={!item.creatorId || !wallet || supportLoading}
-        supportLoading={supportLoading}
-        balance={wallet?.balance ?? null}
-        supportCount={supportCount}
-        showStarBurst={showStarBurst}
-        insufficientAlert={insufficientAlert}
+        giftSlot={
+          item.creatorId ? (
+            <TipButton
+              variant="rail"
+              toUserId={item.creatorId}
+              videoId={item.id}
+              creatorHandle={item.user.handle}
+            />
+          ) : null
+        }
+        onSupport={undefined}
       />
 
+      {/* WALLET / SUPPORTERS — leaderboard from WalletSim */}
+      {supporters.length ? (
+        <div className="pointer-events-none absolute right-3 top-[22%] z-20 w-[9.5rem] rounded-2xl border border-white/10 bg-black/40 p-2 backdrop-blur">
+          <div className="text-[10px] font-semibold uppercase tracking-wider text-white/70">
+            Top supporters
+          </div>
+          <div className="mt-1 space-y-1">
+            {supporters.map((s, i) => (
+              <div
+                key={s.userId}
+                className={[
+                  "flex items-center justify-between gap-2 rounded-lg px-2 py-1 text-[11px]",
+                  i === 0 ? "bg-amber-500/15 ring-1 ring-amber-400/25" : "bg-white/5",
+                ].join(" ")}
+              >
+                <span className="min-w-0 truncate font-semibold text-white/90">
+                  {i === 0 ? "👑 " : ""}
+                  {s.userId.slice(0, 8)}…
+                </span>
+                <span className="shrink-0 font-bold text-[var(--ts-accent)]">
+                  ⭐{s.coinsSpent.toLocaleString()}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      ) : null}
+
+      {/* COMMENTS — inline quick composer + modal */}
       {quickCommentOpen ? (
         <div className="absolute bottom-24 left-4 right-4 z-[25] rounded-2xl border border-white/15 bg-black/75 p-2 backdrop-blur">
           <div className="flex items-center gap-2">

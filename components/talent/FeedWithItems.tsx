@@ -11,7 +11,7 @@ export type FeedItem =
 
 export default function FeedWithItems({ items }: { items: FeedItem[] }) {
   return (
-    <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+    <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 [content-visibility:auto] [contain-intrinsic-size:800px]">
       {items.map((item, i) =>
         item.type === "video" ? (
           <VideoCard key={`v-${item.video.id}`} video={item.video} />

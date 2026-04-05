@@ -1,5 +1,8 @@
+// ⚠️ DEPRECATED API - replaced by /api/comments/*
 import { NextResponse } from "next/server"
 import { apiError, logApiError } from "@/lib/api"
+import { parseJsonBody } from "@/lib/api/parseJsonBody"
+import { commentLikePostBodySchema } from "@/lib/schemas/apiJsonBodies"
 import { getCommentLikedState, toggleCommentLike } from "@/lib/commentLikesStore"
 import { getCommentById } from "@/lib/commentsEngagementStore"
 import { comments as seedComments } from "@/data/comments"
@@ -27,8 +30,9 @@ export async function POST(request: Request) {
     const auth = await requireAuthenticatedUser(request)
     if (auth instanceof Response) return auth
     const userId = auth.userId
-    const body = (await request.json()) as { commentId?: string }
-    const commentId = body.commentId?.trim()
+    const parsed = await parseJsonBody(request, commentLikePostBodySchema)
+    if (!parsed.ok) return parsed.response
+    const commentId = parsed.data.commentId
     if (!commentId) return apiError("commentId required")
 
     const comment =

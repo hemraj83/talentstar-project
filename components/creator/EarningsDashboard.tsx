@@ -1,8 +1,10 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
+import { useWalletSimOptional } from "@/components/wallet/WalletSimProvider"
 
 export default function EarningsDashboard({ creatorId }: { creatorId: string }) {
+  const walletSim = useWalletSimOptional()
   const [data, setData] = useState<{
     totalCoins: number
     todayCoins: number
@@ -17,22 +19,55 @@ export default function EarningsDashboard({ creatorId }: { creatorId: string }) 
 
   useEffect(() => {
     let cancelled = false
-    fetch(`/api/creator/earnings?userId=${encodeURIComponent(creatorId)}`)
-      .then((r) => r.json())
-      .then((d) => {
-        if (!cancelled) setData(d)
-      })
-      .catch(() => {})
-      .finally(() => {
-        if (!cancelled) setLoading(false)
-      })
+    if (walletSim) {
+      // Frontend-only: use Star Coin wallets when present.
+      const cd = walletSim.getCreatorDashboard(creatorId)
+      if (!cancelled) {
+        setData({
+          totalCoins: cd.creatorEarnings,
+          todayCoins: 0,
+          tips: cd.tipsReceived,
+          unlocks: 0,
+          commentEarnings: 0,
+          dmEarnings: 0,
+          support: 0,
+          brandDeals: 0,
+        })
+        setLoading(false)
+      }
+    } else {
+      fetch(`/api/creator/earnings?userId=${encodeURIComponent(creatorId)}`)
+        .then((r) => r.json())
+        .then((d) => {
+          if (!cancelled) setData(d)
+        })
+        .catch(() => {})
+        .finally(() => {
+          if (!cancelled) setLoading(false)
+        })
+    }
     return () => {
       cancelled = true
     }
-  }, [creatorId])
+  }, [creatorId, walletSim])
 
   const refresh = () => {
     setLoading(true)
+    if (walletSim) {
+      const cd = walletSim.getCreatorDashboard(creatorId)
+      setData({
+        totalCoins: cd.creatorEarnings,
+        todayCoins: 0,
+        tips: cd.tipsReceived,
+        unlocks: 0,
+        commentEarnings: 0,
+        dmEarnings: 0,
+        support: 0,
+        brandDeals: 0,
+      })
+      setLoading(false)
+      return
+    }
     fetch(`/api/creator/earnings?userId=${encodeURIComponent(creatorId)}`)
       .then((r) => r.json())
       .then(setData)
@@ -55,16 +90,20 @@ export default function EarningsDashboard({ creatorId }: { creatorId: string }) 
     )
   }
 
-  const d = data ?? {
-    totalCoins: 0,
-    todayCoins: 0,
-    tips: 0,
-    unlocks: 0,
-    commentEarnings: 0,
-    dmEarnings: 0,
-    support: 0,
-    brandDeals: 0,
-  }
+  const d = useMemo(
+    () =>
+      data ?? {
+        totalCoins: 0,
+        todayCoins: 0,
+        tips: 0,
+        unlocks: 0,
+        commentEarnings: 0,
+        dmEarnings: 0,
+        support: 0,
+        brandDeals: 0,
+      },
+    [data],
+  )
 
   return (
     <div className="ts-card rounded-2xl p-6">

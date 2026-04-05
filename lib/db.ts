@@ -30,6 +30,12 @@ export type {
 /** Video record - maps to videos table in Supabase */
 export type VideoRecord = {
   id: string
+  /** Creator uid (same identity used by auth + follow graph). */
+  uid?: string
+  /** Creator username snapshot for fast profile links in feed. */
+  username?: string
+  /** Creator avatar snapshot for cards/feed. */
+  userProfilePic?: string
   title: string
   description: string
   videoUrl: string
@@ -46,6 +52,12 @@ export type VideoRecord = {
   createdAt: string
   isLocked?: boolean
   unlockPrice?: number
+  /** Social counters / quick stats. */
+  likes?: string[]
+  likesCount?: number
+  commentsCount?: number
+  sharesCount?: number
+  views?: number
   /** Immutable after first save. Real uploads vs AI Creator Studio pipeline. */
   contentOrigin?: ContentOrigin
 }

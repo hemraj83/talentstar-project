@@ -3,6 +3,7 @@
 import { useEffect, useState, useCallback, useRef } from "react"
 import Link from "next/link"
 import { creators } from "@/data/videos"
+import PageContainer from "@/components/layout/PageContainer"
 import {
   XAxis,
   YAxis,
@@ -91,7 +92,6 @@ function AnimatedCounter({
   useEffect(() => {
     if (!mountedRef.current) {
       mountedRef.current = true
-      setDisplay(value)
       prevRef.current = value
       return
     }
@@ -214,7 +214,7 @@ export default function DashboardPage() {
 
   if (loading && !data) {
     return (
-      <div className="mx-auto max-w-6xl px-4 py-8">
+      <PageContainer className="max-w-6xl py-8">
         <div className="mb-6 flex items-center gap-4">
           <Link
             href="/"
@@ -226,12 +226,12 @@ export default function DashboardPage() {
           <h1 className="text-2xl font-bold text-white">Creator Earnings</h1>
         </div>
         <DashboardSkeleton />
-      </div>
+      </PageContainer>
     )
   }
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8">
+    <PageContainer className="max-w-6xl py-8">
       <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-4">
           <Link
@@ -496,7 +496,7 @@ export default function DashboardPage() {
           )}
         </div>
       </div>
-    </div>
+    </PageContainer>
   )
 }
 

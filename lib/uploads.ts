@@ -32,6 +32,9 @@ export function uploadedToTalentVideo(u: UploadedVideo): TalentVideo {
 
   return {
     id: u.id,
+    uid: u.uid ?? u.creatorId,
+    username: u.username,
+    userProfilePic: u.userProfilePic,
     title: u.title,
     description: u.description,
     category,
@@ -46,10 +49,10 @@ export function uploadedToTalentVideo(u: UploadedVideo): TalentVideo {
     createdAtISO: u.createdAt,
     contentType,
     stats: {
-      views: 0,
-      likes: 0,
-      comments: 0,
-      shares: 0,
+      views: u.views ?? 0,
+      likes: u.likesCount ?? 0,
+      comments: u.commentsCount ?? 0,
+      shares: u.sharesCount ?? 0,
       watchTimeSeconds: 0,
     },
     isLocked: u.isLocked ?? false,

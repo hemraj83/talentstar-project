@@ -1,3 +1,6 @@
+// ⚠️ UNUSED / EXTERNAL API
+// verify before deletion
+
 import { NextResponse } from "next/server"
 import { logApiError } from "@/lib/api"
 import {

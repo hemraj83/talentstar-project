@@ -1,5 +1,8 @@
+// ⚠️ DEPRECATED API - replaced by /api/comments/*
 import { NextResponse } from "next/server"
 import type { Comment } from "@/data/comments"
+import { parseJsonBody } from "@/lib/api/parseJsonBody"
+import { commentPostBodySchema } from "@/lib/schemas/apiJsonBodies"
 import { creators } from "@/data/videos"
 import { apiError, logApiError } from "@/lib/api"
 import { isLikelySpamPattern, shouldAutoHideComment } from "@/lib/commentModeration"
@@ -39,16 +42,12 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   try {
-    const body = (await request.json()) as {
-      videoId?: string
-      message?: string
-      parentId?: string | null
-      authorHandle?: string
-      authorName?: string
-      idempotencyKey?: string
-    }
     const auth = await requireAuthenticatedUser(request)
     if (auth instanceof Response) return auth
+
+    const parsed = await parseJsonBody(request, commentPostBodySchema)
+    if (!parsed.ok) return parsed.response
+    const body = parsed.data
 
     const videoId = body.videoId
     const message = body.message?.trim()

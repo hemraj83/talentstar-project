@@ -16,6 +16,7 @@ import {
 import { consumeCoinActionRate } from "@/lib/coinRateLimiter"
 import { invalidateWalletCache } from "@/lib/walletCache"
 import { allowWsMessage } from "@/lib/wsRateLimiter"
+import { verifyWsToken } from "@/lib/auth/jwtTokens"
 
 const WS_PATH = "/ws/battle"
 
@@ -27,12 +28,6 @@ const socketMeta = new WeakMap<WebSocket, { userId: string; battleId: string | n
 const pendingBroadcast = new Map<string, ReturnType<typeof setTimeout>>()
 
 const BATCH_MS = 1500
-
-function safeUserId(raw: string | undefined): string | null {
-  const u = String(raw ?? "").trim()
-  if (u.length < 4 || u.length > 200) return null
-  return u
-}
 
 function broadcastJson(battleId: string, msg: Record<string, unknown>): void {
   const set = rooms.get(battleId)
@@ -107,29 +102,32 @@ export function attachBattleWebSocketServer(server: Server): void {
   })
 
   wss.on("connection", (ws, request) => {
-    const q = parse(request.url ?? "", true).query
-    const userId = safeUserId(typeof q.userId === "string" ? q.userId : undefined)
-    if (!userId) {
-      wsSend(ws, { type: "error", error: "invalid_userId" })
-      ws.close()
-      return
-    }
-    socketMeta.set(ws, { userId, battleId: null })
+    void (async () => {
+      const q = parse(request.url ?? "", true).query
+      const tokenRaw = typeof q.token === "string" ? q.token.trim() : ""
+      const userId = tokenRaw ? await verifyWsToken(tokenRaw) : null
+      if (!userId) {
+        wsSend(ws, { type: "error", error: "invalid_token" })
+        ws.close()
+        return
+      }
+      socketMeta.set(ws, { userId, battleId: null })
 
-    ws.on("message", (data) => {
-      void handleMessage(ws, data.toString())
-    })
+      ws.on("message", (data) => {
+        void handleMessage(ws, data.toString())
+      })
 
-    ws.on("close", () => {
-      leaveAllRooms(ws)
-      socketMeta.delete(ws)
-    })
+      ws.on("close", () => {
+        leaveAllRooms(ws)
+        socketMeta.delete(ws)
+      })
 
-    ws.on("error", () => {
-      leaveAllRooms(ws)
-    })
+      ws.on("error", () => {
+        leaveAllRooms(ws)
+      })
 
-    wsSend(ws, { type: "connected", userId })
+      wsSend(ws, { type: "connected" })
+    })()
   })
 
   setInterval(() => {

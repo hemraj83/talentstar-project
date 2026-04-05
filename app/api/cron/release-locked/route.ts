@@ -1,3 +1,6 @@
+// ⚠️ UNUSED / EXTERNAL API
+// verify before deletion
+
 import { NextResponse } from "next/server"
 import { releaseLockedFunds } from "@/lib/db"
 import { logApiError } from "@/lib/api"

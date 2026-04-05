@@ -1,0 +1,74 @@
+{
+  "version": 1,
+  "users": {
+    "u_1773933931288_a0y8gvr3": {
+      "watchByVideo": {
+        "v1": {
+          "seconds": 94.83700000000002,
+          "lastAtISO": "2026-03-19T17:09:46.830Z",
+          "category": "Singing"
+        },
+        "v3": {
+          "seconds": 1756.1479999999983,
+          "lastAtISO": "2026-04-05T11:48:58.128Z",
+          "category": "dance"
+        },
+        "v6": {
+          "seconds": 16.236,
+          "lastAtISO": "2026-03-21T18:18:23.352Z",
+          "category": "Inspiring Talent"
+        },
+        "v7": {
+          "seconds": 194.404,
+          "lastAtISO": "2026-03-26T12:04:24.389Z",
+          "category": "limitless"
+        },
+        "v4": {
+          "seconds": 74.53999999999999,
+          "lastAtISO": "2026-03-25T14:07:54.793Z",
+          "category": "magic"
+        },
+        "v2": {
+          "seconds": 10.009,
+          "lastAtISO": "2026-03-25T14:08:25.015Z",
+          "category": "unique"
+        },
+        "v8": {
+          "seconds": 96.38000000000001,
+          "lastAtISO": "2026-04-05T11:48:47.955Z",
+          "category": "singing"
+        },
+        "v5": {
+          "seconds": 135.12900000000002,
+          "lastAtISO": "2026-03-26T11:34:41.197Z",
+          "category": "math"
+        }
+      },
+      "categoryAffinity": {
+        "Singing": 0.7903083333333333,
+        "Dance": 8.109033333333326,
+        "Inspiring Talent": 0.1353,
+        "limitless_talent": 0.80985,
+        "Magic": 0.5675000000000001,
+        "dance": 5.185858333333332,
+        "limitless": 0.8101833333333334,
+        "magic": 0.05366666666666667,
+        "unique": 0.08340833333333333,
+        "singing": 0.8031666666666666,
+        "math": 1.1260749999999997
+      }
+    },
+    "u_1774358675769_abm4c8q6": {
+      "watchByVideo": {
+        "v3": {
+          "seconds": 2.45,
+          "lastAtISO": "2026-03-24T13:25:26.816Z",
+          "category": "dance"
+        }
+      },
+      "categoryAffinity": {
+        "dance": 0.02041666666666667
+      }
+    }
+  }
+}

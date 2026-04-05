@@ -55,21 +55,34 @@ function SidebarItem({ item, active, collapsed }: { item: NavItem; active: boole
       >
         <Icon className="text-[18px]" />
       </span>
-      {!collapsed ? (
-        <span className="truncate text-sm font-medium">{item.label}</span>
-      ) : (
-        <span className="pointer-events-none absolute left-full z-50 ml-3 hidden whitespace-nowrap rounded-lg border border-white/10 bg-[var(--ts-bg-2)] px-3 py-2 text-sm font-medium text-white shadow-xl group-hover:block">
-          {item.label}
-        </span>
-      )}
+      <span
+        className={
+          collapsed
+            ? "sr-only"
+            : "min-w-0 flex-1 truncate text-sm font-medium"
+        }
+      >
+        {item.label}
+      </span>
+      <span
+        className={
+          collapsed
+            ? "pointer-events-none absolute left-full z-50 ml-3 hidden whitespace-nowrap rounded-lg border border-white/10 bg-[var(--ts-bg-2)] px-3 py-2 text-sm font-medium text-white shadow-xl group-hover:block"
+            : "hidden"
+        }
+        aria-hidden={!collapsed}
+      >
+        {item.label}
+      </span>
     </Link>
   )
 }
 
 export default function Sidebar() {
   const pathname = usePathname()
-  const { collapsed, mounted, toggle } = useSidebarLayout()
+  const { effectiveCollapsed: collapsed, toggle, widthTransitionEnabled } = useSidebarLayout()
   const [recent, setRecent] = useState<string[]>([])
+
   useEffect(() => {
     setRecent(readRecent())
   }, [pathname])
@@ -81,23 +94,30 @@ export default function Sidebar() {
   const collapsedW = 72
   const expandedW = 200
   const width = collapsed ? collapsedW : expandedW
+  const recentText = recentItems.length > 0 ? recentItems.map((i) => i.label).join(" · ") : "\u00a0"
 
   return (
     <motion.aside
       className="hidden shrink-0 lg:block"
       initial={false}
-      animate={{ width: mounted ? width : collapsedW }}
-      transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+      animate={{ width }}
+      transition={
+        widthTransitionEnabled
+          ? { duration: 0.2, ease: [0.22, 1, 0.36, 1] }
+          : { duration: 0 }
+      }
     >
       <div className="sticky top-[65px] flex flex-col gap-0.5 py-1.5">
         <div className="mb-0.5 flex items-center justify-between gap-1 px-0.5">
-          {!collapsed ? (
-            <span className="rounded-md px-1.5 text-[10px] font-bold uppercase tracking-wider text-white/35">
-              Explore
-            </span>
-          ) : (
-            <span className="sr-only">Primary navigation</span>
-          )}
+          <span
+            className={
+              collapsed
+                ? "sr-only"
+                : "rounded-md px-1.5 text-[10px] font-bold uppercase tracking-wider text-white/35"
+            }
+          >
+            Explore
+          </span>
           <button
             type="button"
             onClick={toggle}
@@ -129,17 +149,16 @@ export default function Sidebar() {
             />
           ))}
         </nav>
-        {!collapsed && recentItems.length > 0 ? (
-          <>
-            <div className="my-1.5 h-px bg-white/10" aria-hidden />
-            <div className="px-1.5 text-[10px] font-bold uppercase tracking-wider text-white/35">
-              Recent
-            </div>
-            <p className="px-1.5 text-[11px] text-white/45">
-              {recentItems.map((i) => i.label).join(" · ")}
-            </p>
-          </>
-        ) : null}
+        <div
+          className={collapsed ? "pointer-events-none max-h-0 overflow-hidden opacity-0" : "mt-0 opacity-100"}
+          aria-hidden={collapsed}
+        >
+          <div className="my-1.5 h-px bg-white/10" aria-hidden />
+          <div className="px-1.5 text-[10px] font-bold uppercase tracking-wider text-white/35">
+            Recent
+          </div>
+          <p className="min-h-[1rem] px-1.5 text-[11px] text-white/45">{recentText}</p>
+        </div>
       </div>
     </motion.aside>
   )

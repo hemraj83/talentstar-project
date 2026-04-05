@@ -244,6 +244,33 @@ export async function endSession(liveId: string): Promise<LiveSession | null> {
   return s
 }
 
+/** Broadcaster or listed moderator may end / control non-admin live actions. */
+export function canUserControlLiveSession(session: LiveSession, userId: string): boolean {
+  const uid = userId.trim()
+  if (!uid) return false
+  if (session.broadcasterUserId && session.broadcasterUserId === uid) return true
+  if (session.moderatorUserIds?.includes(uid)) return true
+  return false
+}
+
+/**
+ * End live only if requester is broadcaster/moderator. Returns null if not found, or error if forbidden.
+ */
+export async function endSessionIfAuthorized(
+  liveId: string,
+  userId: string,
+): Promise<{ ok: true; session: LiveSession } | { ok: false; error: string; status: number }> {
+  const store = await load()
+  const s = store.sessions.find((x) => x.id === liveId)
+  if (!s) return { ok: false, error: "Live session not found", status: 404 }
+  if (!canUserControlLiveSession(s, userId)) {
+    return { ok: false, error: "Not authorized to end this stream", status: 403 }
+  }
+  s.isLive = false
+  await save(store)
+  return { ok: true, session: s }
+}
+
 function withNormalizedSports(s: LiveSession): LiveSession {
   const base = { ...s, moderatorUserIds: s.moderatorUserIds ?? [] }
   if (!base.sportsMatch) return base

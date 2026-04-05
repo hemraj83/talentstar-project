@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import type { ArenaBattle } from "@/lib/battleTypes"
 import { getBattleWebSocketUrl } from "@/lib/wsClientUrl"
 import { useBattleRoom } from "@/hooks/useBattleRoom"
+import { fetchWsTokenClient, CREDENTIALS_INCLUDE } from "@/lib/sessionClient"
 
 type PsychologyPayload = {
   nearWin: boolean
@@ -55,65 +56,79 @@ export function useBattleRealtime(battleId: string, userId: string | null, ready
   useEffect(() => {
     if (!ready || !userId || !battleId) return
 
-    const url = getBattleWebSocketUrl(userId)
-    let ws: WebSocket
-    try {
-      ws = new WebSocket(url)
-    } catch {
-      setWsConnected(false)
-      return
-    }
-    wsRef.current = ws
+    let cancelled = false
+    let ws: WebSocket | null = null
 
-    ws.onopen = () => {
-      setWsConnected(true)
-      ws.send(JSON.stringify({ type: "join_battle", battleId }))
-    }
-
-    ws.onmessage = (ev) => {
-      let msg: WsMsg
+    void (async () => {
+      const token = await fetchWsTokenClient("battle")
+      if (cancelled || !token) {
+        setWsConnected(false)
+        return
+      }
+      const url = getBattleWebSocketUrl(token)
       try {
-        msg = JSON.parse(ev.data as string) as WsMsg
+        ws = new WebSocket(url)
       } catch {
+        setWsConnected(false)
         return
       }
-      const t = String(msg.type ?? "")
-      if (t === "battle_update" && msg.battle) {
-        setWsBattle(msg.battle)
+      if (cancelled) {
+        ws.close()
         return
       }
-      if (t === "score_update" && msg.scores && typeof msg.scores.A === "number" && typeof msg.scores.B === "number") {
-        setWsBattle((prev) => {
-          if (!prev) return prev
-          return {
-            ...prev,
-            scores: {
-              ...prev.scores,
-              sideA: msg.scores!.A!,
-              sideB: msg.scores!.B!,
-            },
-          }
-        })
-        return
-      }
-      if (t === "battle_end" && msg.battle) {
-        setWsBattle(msg.battle)
-        return
-      }
-    }
+      wsRef.current = ws
 
-    ws.onclose = () => {
-      setWsConnected(false)
-      setWsBattle(null)
-      wsRef.current = null
-    }
+      ws.onopen = () => {
+        setWsConnected(true)
+        ws?.send(JSON.stringify({ type: "join_battle", battleId }))
+      }
 
-    ws.onerror = () => {
-      setWsConnected(false)
-    }
+      ws.onmessage = (ev) => {
+        let msg: WsMsg
+        try {
+          msg = JSON.parse(ev.data as string) as WsMsg
+        } catch {
+          return
+        }
+        const t = String(msg.type ?? "")
+        if (t === "battle_update" && msg.battle) {
+          setWsBattle(msg.battle)
+          return
+        }
+        if (t === "score_update" && msg.scores && typeof msg.scores.A === "number" && typeof msg.scores.B === "number") {
+          setWsBattle((prev) => {
+            if (!prev) return prev
+            return {
+              ...prev,
+              scores: {
+                ...prev.scores,
+                sideA: msg.scores!.A!,
+                sideB: msg.scores!.B!,
+              },
+            }
+          })
+          return
+        }
+        if (t === "battle_end" && msg.battle) {
+          setWsBattle(msg.battle)
+          return
+        }
+      }
+
+      ws.onclose = () => {
+        setWsConnected(false)
+        setWsBattle(null)
+        wsRef.current = null
+      }
+
+      ws.onerror = () => {
+        setWsConnected(false)
+      }
+    })()
 
     return () => {
-      ws.close()
+      cancelled = true
+      wsRef.current?.close()
       wsRef.current = null
     }
   }, [battleId, userId, ready])
@@ -133,8 +148,9 @@ export function useBattleRealtime(battleId: string, userId: string | null, ready
       }
       const res = await fetch(restUrl, {
         method: "POST",
+        credentials: CREDENTIALS_INCLUDE,
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...restBody, userId }),
+        body: JSON.stringify(restBody),
       })
       const data = (await res.json().catch(() => ({}))) as { error?: string }
       if (!res.ok) return { ok: false as const, error: data.error ?? "failed" }

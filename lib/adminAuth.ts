@@ -1,19 +1,20 @@
 import { NextResponse } from "next/server"
+import { adminSecretMatchesRequest, getAdminSecretFromEnv } from "@/lib/admin/adminSecret"
 
 /**
- * Bearer ADMIN_SECRET for admin-only routes (payout approval, etc.).
+ * Validates admin using `ADMIN_SECRET` (or legacy `ADMIN_TOKEN` if secret unset).
+ * Use `Authorization: Bearer <secret>` or `X-Admin-Token: <secret>`.
  */
 export function requireAdmin(request: Request): NextResponse | null {
-  const secret = process.env.ADMIN_SECRET
+  const secret = getAdminSecretFromEnv()
   if (!secret) {
     return NextResponse.json(
-      { error: "Admin is not configured (ADMIN_SECRET)" },
+      { success: false, error: "Admin is not configured (ADMIN_SECRET)" },
       { status: 503 },
     )
   }
-  const auth = request.headers.get("authorization")
-  if (auth !== `Bearer ${secret}`) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+  if (!adminSecretMatchesRequest(request)) {
+    return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 })
   }
   return null
 }

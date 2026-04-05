@@ -1,0 +1,79 @@
+{
+  "version": 1,
+  "videos": {
+    "v3": {
+      "deltaViews": 1,
+      "viewedBy": {
+        "u_1773933931288_a0y8gvr3": true
+      },
+      "deltaWatchTimeSeconds": 1218,
+      "likedBy": {},
+      "sharedBy": {}
+    },
+    "v6": {
+      "deltaViews": 1,
+      "viewedBy": {
+        "u_1773933931288_a0y8gvr3": true
+      },
+      "deltaWatchTimeSeconds": 16,
+      "likedBy": {},
+      "sharedBy": {}
+    },
+    "v7": {
+      "deltaViews": 1,
+      "viewedBy": {
+        "u_1773933931288_a0y8gvr3": true
+      },
+      "deltaWatchTimeSeconds": 191,
+      "likedBy": {},
+      "sharedBy": {
+        "u_1773933931288_a0y8gvr3": true
+      }
+    },
+    "v4": {
+      "deltaViews": 1,
+      "viewedBy": {
+        "u_1773933931288_a0y8gvr3": true
+      },
+      "deltaWatchTimeSeconds": 73,
+      "likedBy": {},
+      "sharedBy": {}
+    },
+    "v2": {
+      "deltaViews": 1,
+      "viewedBy": {
+        "u_1773933931288_a0y8gvr3": true
+      },
+      "deltaWatchTimeSeconds": 10,
+      "likedBy": {},
+      "sharedBy": {}
+    },
+    "v1": {
+      "deltaViews": 1,
+      "viewedBy": {
+        "u_1773933931288_a0y8gvr3": true
+      },
+      "deltaWatchTimeSeconds": 0,
+      "likedBy": {},
+      "sharedBy": {}
+    },
+    "v8": {
+      "deltaViews": 1,
+      "viewedBy": {
+        "u_1773933931288_a0y8gvr3": true
+      },
+      "deltaWatchTimeSeconds": 92,
+      "likedBy": {},
+      "sharedBy": {}
+    },
+    "v5": {
+      "deltaViews": 1,
+      "viewedBy": {
+        "u_1773933931288_a0y8gvr3": true
+      },
+      "deltaWatchTimeSeconds": 134,
+      "likedBy": {},
+      "sharedBy": {}
+    }
+  }
+}

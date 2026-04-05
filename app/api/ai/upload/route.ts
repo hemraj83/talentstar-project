@@ -14,6 +14,10 @@ import { saveVideo } from "@/lib/db"
 import { CONTENT_ORIGIN_COOKIE } from "@/lib/contentOrigin"
 import { evaluateAiUploadSafety } from "@/lib/aiContentSafety"
 import { generateThumbnail } from "@/lib/generateThumbnail"
+import { requireAuthContext, requireRoles } from "@/lib/auth/authContext"
+import { aiUploadFormMetaSchema } from "@/lib/schemas/aiUploadFormMeta"
+import { jsonError } from "@/lib/errorHandler"
+import { zodErrorMessage } from "@/lib/zodErrorMessage"
 
 /** Separate disk layout from real uploads (`public/uploads/videos`). */
 const AI_VIDEOS_DIR = path.join(process.cwd(), "public", "uploads", "ai", "videos")
@@ -36,23 +40,38 @@ export async function POST(request: Request) {
       )
     }
 
+    const auth = await requireAuthContext(request)
+    if (auth instanceof Response) return auth
+    const forbidden = requireRoles(auth, ["admin", "creator"])
+    if (forbidden) return forbidden
+
     const formData = await request.formData()
     const videoFile = formData.get("video") as File | null
-    const title = (formData.get("title") as string)?.trim()
-    const description = (formData.get("description") as string)?.trim() ?? ""
     const thumbFile = formData.get("thumbnail") as File | null
-    const categoryRaw = (formData.get("category") as string) ?? ""
-    const secondaryRaw = ((formData.get("secondaryTags") as string) ?? "").trim()
-    const durationRaw = formData.get("durationSeconds") as string | null
-    const creatorIdRaw = (formData.get("creatorId") as string | null)?.trim() || "c1"
-    const disclosureAcknowledged =
-      (formData.get("aiDisclosureAccepted") as string | null)?.trim() === "true"
 
-    if (!videoFile?.size || !title) {
-      return NextResponse.json(
-        { error: "Video file and title are required." },
-        { status: 400 },
-      )
+    const metaRaw = {
+      title: String(formData.get("title") ?? "").trim(),
+      description: String(formData.get("description") ?? "").trim(),
+      category: String(formData.get("category") ?? ""),
+      secondaryTags: String(formData.get("secondaryTags") ?? "").trim(),
+      durationSeconds: formData.get("durationSeconds") as string | null,
+      aiDisclosureAccepted: formData.get("aiDisclosureAccepted"),
+    }
+    const metaParsed = aiUploadFormMetaSchema.safeParse(metaRaw)
+    if (!metaParsed.success) {
+      return jsonError(zodErrorMessage(metaParsed.error), 400, "VALIDATION")
+    }
+    const meta = metaParsed.data
+    const title = meta.title
+    const description = meta.description
+    const categoryRaw = meta.category
+    const secondaryRaw = meta.secondaryTags
+    const durationRaw = meta.durationSeconds
+    const disclosureAcknowledged = meta.aiDisclosureAccepted
+    const creatorIdRaw = auth.userId
+
+    if (!videoFile?.size) {
+      return NextResponse.json({ error: "Video file is required." }, { status: 400 })
     }
 
     const videoExt = path.extname(videoFile.name).toLowerCase()

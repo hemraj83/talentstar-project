@@ -15,7 +15,7 @@ import {
   activateHoverPreviewExclusive,
   registerHoverPreview,
 } from "@/lib/hoverPreviewCoordinator"
-import { safePlayMedia } from "@/lib/uxSafe"
+import { safePlayMediaVoid } from "@/lib/uxSafe"
 
 const HOVER_SCALE = 1.05
 
@@ -150,7 +150,7 @@ export function useVideoHoverPreview(
     } catch {
       /* ignore */
     }
-    void safePlayMedia(v, { context: "hover-preview", mutedFallback: true })
+    safePlayMediaVoid(v, { context: "hover-preview", mutedFallback: true })
 
     return () => {
       v.pause()

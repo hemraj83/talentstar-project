@@ -49,9 +49,7 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
       } catch {
         // ignore
       }
-      if (typeof document !== "undefined") {
-        document.documentElement.lang = loc
-      }
+      document.documentElement.lang = loc
       if (userId) {
         void fetch("/api/user/locale", {
           method: "POST",

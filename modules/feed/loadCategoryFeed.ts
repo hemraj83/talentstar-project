@@ -51,11 +51,6 @@ export async function loadCategoryFeed(rawSlug: string): Promise<CategoryFeedDat
 
   const slug = normalizeCategoryRouteSlug(rawSlug)
 
-  if (process.env.NODE_ENV === "development") {
-    // eslint-disable-next-line no-console -- category feed debug (terminal)
-    console.log("[loadCategoryFeed] Fetching category:", slug)
-  }
-
   if (slug === "all") return null
 
   const category = parseTalentCategory(slug)

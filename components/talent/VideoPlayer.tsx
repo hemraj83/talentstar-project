@@ -14,7 +14,7 @@ import { formatDuration } from "@/lib/format"
 import type { TalentCategory } from "@/lib/types"
 import { saveWatchProgressLocal } from "@/lib/watchProgressLocal"
 import LockedVideoOverlay from "./LockedVideoOverlay"
-import { safePlayMedia } from "@/lib/uxSafe"
+import { safePlayMediaVoid } from "@/lib/uxSafe"
 import TipVideoGiftOverlay from "@/components/tip/TipVideoGiftOverlay"
 
 type Props = {
@@ -66,10 +66,6 @@ export default function VideoPlayer({
   useEffect(() => {
     onVideoEndedRef.current = onVideoEnded
   }, [onVideoEnded])
-
-  function safePlay(el: HTMLVideoElement | null | undefined) {
-    void safePlayMedia(el, { context: "VideoPlayer", mutedFallback: true })
-  }
 
   const rates = useMemo(() => [0.75, 1, 1.25, 1.5, 2], [])
 
@@ -216,7 +212,7 @@ export default function VideoPlayer({
   function togglePlay() {
     const el = videoRef.current
     if (!el) return
-    if (el.paused) safePlay(el)
+    if (el.paused) safePlayMediaVoid(el, { context: "VideoPlayer", mutedFallback: true })
     else el.pause()
   }
 
@@ -342,7 +338,9 @@ export default function VideoPlayer({
             isLocked={isLocked!}
             currentTime={time}
             onPause={() => videoRef.current?.pause()}
-            onPlay={() => safePlay(videoRef.current)}
+            onPlay={() =>
+              safePlayMediaVoid(videoRef.current, { context: "VideoPlayer", mutedFallback: true })
+            }
             playing={playing}
             videoRef={videoRef}
             onUnlocked={() => setContentUnlocked(true)}

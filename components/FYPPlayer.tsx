@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import ShortVideoCard, { type ShortVideo } from "@/components/ShortVideoCard"
 import useAnonUserId from "@/lib/useAnonUserId"
 import { CREDENTIALS_INCLUDE } from "@/lib/sessionClient"
-import { devWarn, safeScrollIntoView } from "@/lib/uxSafe"
+import { devWarn } from "@/lib/uxSafe"
 import { creators } from "@/data/videos"
 import type { TalentVideo } from "@/lib/types"
 
@@ -32,6 +32,13 @@ export default function FYPPlayer({ initialVideos }: { initialVideos: TalentVide
   const [loading, setLoading] = useState(false)
   const offsetRef = useRef(initialVideos.length)
   const loadingRef = useRef(false)
+  const activeIndexRef = useRef(0)
+  const rowHRef = useRef(0)
+  const rafScrollRef = useRef<number | null>(null)
+
+  const BATCH = 12
+  const KEEP_MAX = 48
+  const WINDOW = 2
 
   const fetchMore = useCallback(async () => {
     if (loadingRef.current) return
@@ -41,7 +48,7 @@ export default function FYPPlayer({ initialVideos }: { initialVideos: TalentVide
       const exclude = items.map((i) => i.id).join(",")
       const params = new URLSearchParams()
       params.set("offset", String(offsetRef.current))
-      params.set("limit", "5")
+      params.set("limit", String(BATCH))
       if (userId) params.set("userId", userId)
       if (exclude) params.set("exclude", exclude)
 
@@ -54,7 +61,20 @@ export default function FYPPlayer({ initialVideos }: { initialVideos: TalentVide
       const list = Array.isArray(data.videos) ? data.videos : []
       const newShorts = list.map(talentToShort)
       if (newShorts.length) {
-        setItems((prev) => [...prev, ...newShorts])
+        setItems((prev) => {
+          const merged = prev.concat(newShorts)
+          if (merged.length <= KEEP_MAX) return merged
+          const overflow = merged.length - KEEP_MAX
+          const trimmed = merged.slice(overflow)
+          queueMicrotask(() => {
+            const el = containerRef.current
+            const h = rowHRef.current
+            if (!el || !h) return
+            el.scrollTop = Math.max(0, el.scrollTop - overflow * h)
+            setActiveIndex((x) => Math.max(0, x - overflow))
+          })
+          return trimmed
+        })
         offsetRef.current += newShorts.length
       }
     } finally {
@@ -66,7 +86,13 @@ export default function FYPPlayer({ initialVideos }: { initialVideos: TalentVide
   useEffect(() => {
     setItems(initialVideos.map(talentToShort))
     offsetRef.current = initialVideos.length
+    setActiveIndex(0)
+    if (containerRef.current) containerRef.current.scrollTop = 0
   }, [initialVideos])
+
+  useEffect(() => {
+    activeIndexRef.current = activeIndex
+  }, [activeIndex])
 
   useEffect(() => {
     if (items.length - activeIndex <= 2) {
@@ -74,26 +100,35 @@ export default function FYPPlayer({ initialVideos }: { initialVideos: TalentVide
     }
   }, [activeIndex, items.length, fetchMore])
 
+  // Scroll-based active index (cheap; no heavy observers across many nodes)
   useEffect(() => {
-    const root = containerRef.current
-    if (!root) return
+    const el = containerRef.current
+    if (!el) return
 
-    const nodes = Array.from(root.querySelectorAll<HTMLElement>("[data-fyp-idx]"))
-    if (!nodes.length) return
+    const updateRowH = () => {
+      rowHRef.current = el.clientHeight
+    }
+    updateRowH()
 
-    const io = new IntersectionObserver(
-      (entries) => {
-        const best = entries
-          .filter((e) => e.isIntersecting)
-          .sort((a, b) => (b.intersectionRatio ?? 0) - (a.intersectionRatio ?? 0))[0]
-        const idx = best?.target ? Number((best.target as HTMLElement).dataset.fypIdx) : NaN
-        if (!Number.isNaN(idx)) setActiveIndex(idx)
-      },
-      { root, threshold: [0.55, 0.7, 0.85] },
-    )
+    const onScroll = () => {
+      if (rafScrollRef.current) return
+      rafScrollRef.current = window.requestAnimationFrame(() => {
+        rafScrollRef.current = null
+        const h = rowHRef.current || el.clientHeight
+        if (!h) return
+        const idx = Math.max(0, Math.min(items.length - 1, Math.round(el.scrollTop / h)))
+        if (idx !== activeIndexRef.current) setActiveIndex(idx)
+      })
+    }
 
-    for (const n of nodes) io.observe(n)
-    return () => io.disconnect()
+    el.addEventListener("scroll", onScroll, { passive: true })
+    window.addEventListener("resize", updateRowH, { passive: true } as AddEventListenerOptions)
+    return () => {
+      el.removeEventListener("scroll", onScroll)
+      window.removeEventListener("resize", updateRowH as EventListener)
+      if (rafScrollRef.current) window.cancelAnimationFrame(rafScrollRef.current)
+      rafScrollRef.current = null
+    }
   }, [items.length])
 
   const touchRef = useRef<{ y: number; t: number } | null>(null)
@@ -117,12 +152,12 @@ export default function FYPPlayer({ initialVideos }: { initialVideos: TalentVide
       const el = containerRef.current
       if (!el) return
       const idx = Math.max(0, Math.min(next, items.length - 1))
-      const node = el.querySelector<HTMLElement>(`[data-fyp-idx="${idx}"]`)
-      if (!node) {
-        devWarn("[ts-scroll] FYP: target row missing", { idx })
+      const h = rowHRef.current || el.clientHeight
+      if (!h) {
+        devWarn("[ts-scroll] FYP: row height missing", { idx })
         return
       }
-      safeScrollIntoView(node, { behavior: "smooth", block: "start" }, { maxRetries: 2, delayMs: 48 })
+      el.scrollTo({ top: idx * h, behavior: "smooth" })
     },
     [items.length],
   )
@@ -131,6 +166,13 @@ export default function FYPPlayer({ initialVideos }: { initialVideos: TalentVide
     () => new Set([activeIndex, activeIndex + 1, activeIndex + 2]),
     [activeIndex],
   )
+
+  const rowH = rowHRef.current || 0
+  const startIdx = Math.max(0, activeIndex - WINDOW)
+  const endIdx = Math.min(items.length - 1, activeIndex + WINDOW)
+  const visible = items.slice(startIdx, endIdx + 1)
+  const topPad = rowH ? startIdx * rowH : 0
+  const bottomPad = rowH ? Math.max(0, (items.length - (endIdx + 1)) * rowH) : 0
 
   return (
     <div className="relative">
@@ -141,17 +183,21 @@ export default function FYPPlayer({ initialVideos }: { initialVideos: TalentVide
           onTouchStart={onTouchStart}
           onTouchEnd={onTouchEnd}
         >
-          {items.map((it, idx) => (
-            <div key={it.id + idx} data-fyp-idx={idx}>
-              <ShortVideoCard
-                item={it}
-                isActive={idx === activeIndex}
-                shouldPreload={preloadedSet.has(idx)}
-                nextVideoUrl={items[idx + 1]?.videoUrl ?? null}
-                onEnded={() => scrollToIndex(idx + 1)}
-              />
-            </div>
-          ))}
+          <div style={{ height: topPad }} aria-hidden />
+          {visible.map((it, i) => {
+            const idx = startIdx + i
+            return (
+              <div key={it.id + idx} data-fyp-idx={idx}>
+                <ShortVideoCard
+                  item={it}
+                  isActive={idx === activeIndex}
+                  shouldPreload={preloadedSet.has(idx)}
+                  onEnded={() => scrollToIndex(idx + 1)}
+                />
+              </div>
+            )
+          })}
+          <div style={{ height: bottomPad }} aria-hidden />
           {loading && items.length > 0 && (
             <div className="flex h-32 items-center justify-center">
               <div className="h-8 w-8 animate-spin rounded-full border-2 border-white/20 border-t-white" />

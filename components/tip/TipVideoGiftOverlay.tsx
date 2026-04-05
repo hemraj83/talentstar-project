@@ -31,7 +31,7 @@ export default function TipVideoGiftOverlay({ videoId }: { videoId: string }) {
       const id = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
       const burst: Burst = {
         id,
-        giftId: d.giftId && d.giftId.length > 0 ? d.giftId : "spark",
+        giftId: d.giftId && d.giftId.length > 0 ? d.giftId : "heart",
         amount: d.amount,
       }
       setBursts((b) => [...b.slice(-4), burst])
@@ -62,7 +62,7 @@ export default function TipVideoGiftOverlay({ videoId }: { videoId: string }) {
 }
 
 function GiftBurst({ giftId, amount }: { giftId: string; amount: number }) {
-  const preset = getTipGiftPreset(giftId) ?? getTipGiftPreset("spark")!
+  const preset = getTipGiftPreset(giftId) ?? getTipGiftPreset("heart")!
   const particles = 14
   return (
     <div className="absolute inset-0">
@@ -74,18 +74,18 @@ function GiftBurst({ giftId, amount }: { giftId: string; amount: number }) {
         transition={{ type: "spring", stiffness: 420, damping: 28 }}
       >
         <div
-          className="rounded-2xl border border-white/20 px-3 py-2 shadow-lg backdrop-blur-md"
+          className="rounded-2xl border border-white/25 px-3.5 py-2.5 shadow-[0_12px_40px_rgba(0,0,0,0.55)] backdrop-blur-xl backdrop-saturate-150 ring-1 ring-white/10"
           style={{
-            background: `linear-gradient(135deg, ${preset.accent}33, rgba(0,0,0,0.55))`,
+            background: `linear-gradient(145deg, ${preset.accent}40, rgba(8,8,12,0.72))`,
           }}
         >
-          <div className="flex items-center gap-2">
-            <span className="text-2xl drop-shadow-md">{preset.emoji}</span>
-            <div className="text-right">
-              <div className="text-[10px] font-semibold uppercase tracking-wider text-white/70">
-                Gift sent
+          <div className="flex items-center gap-2.5">
+            <span className="text-2xl drop-shadow-[0_2px_8px_rgba(0,0,0,0.45)]">{preset.emoji}</span>
+            <div className="min-w-0 text-right">
+              <div className="text-[9px] font-bold uppercase tracking-[0.14em] text-white/65">
+                You supported this creator
               </div>
-              <div className="text-sm font-bold text-white">
+              <div className="mt-0.5 text-sm font-bold tabular-nums tracking-tight text-white drop-shadow-sm">
                 {preset.label} · ⭐{amount.toLocaleString()}
               </div>
             </div>

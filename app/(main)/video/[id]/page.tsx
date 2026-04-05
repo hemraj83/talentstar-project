@@ -16,7 +16,6 @@ import { getUpNextRecommendations } from "@/lib/recommendation"
 import { getSameCategorySuggestions } from "@/lib/videoPageSuggestions"
 import LikeToggle from "@/components/talent/LikeToggle"
 import ShareButton from "@/components/talent/ShareButton"
-import SupportButton from "@/components/talent/SupportButton"
 import TipButton from "@/components/talent/TipButton"
 import DMButton from "@/components/talent/DMButton"
 import ViewsCounter from "@/components/talent/ViewsCounter"
@@ -129,12 +128,6 @@ export default async function VideoPage({
                       videoId={video.id}
                       initialLikes={video.stats.likes}
                       category={video.category}
-                    />
-                    <span className="h-1 w-1 rounded-full bg-white/20" />
-                    <SupportButton
-                      videoId={video.id}
-                      creatorId={video.creatorId}
-                      disabled={creator?.id === "upload"}
                     />
                     <span className="h-1 w-1 rounded-full bg-white/20" />
                     <ShareButton videoId={video.id} initialShares={video.stats.shares} />

@@ -12,29 +12,32 @@ import { invalidateWalletCache } from "@/lib/walletCache"
 import { createNotification } from "@/lib/notificationStore"
 import { recordCreatorBrandLedger } from "@/lib/financialLedger"
 import { getIdempotentResponse, setIdempotentResponse } from "@/lib/idempotency"
+import { requireAuthContext } from "@/lib/auth/authContext"
+import { canManageCampaign } from "@/lib/campaignOwnership"
+import { parseJsonBody } from "@/lib/api/parseJsonBody"
+import { campaignReviewSchema } from "@/lib/schemas/campaignMutations"
 
 export async function POST(request: Request) {
   try {
-    const body = (await request.json()) as {
-      submissionId?: string
-      status?: "approved" | "rejected"
-      feedback?: string
-      idempotencyKey?: string
-    }
-    const submissionId = String(body.submissionId ?? "").trim()
-    const status = body.status === "approved" || body.status === "rejected" ? body.status : null
-    const feedback = String(body.feedback ?? "").trim().slice(0, 500)
-    const idempotencyKey = String(body.idempotencyKey ?? "").trim()
+    const auth = await requireAuthContext(request)
+    if (auth instanceof Response) return auth
 
-    if (!submissionId) return apiError("submissionId is required", 400)
-    if (!status) return apiError("status must be approved or rejected", 400)
-    if (!idempotencyKey) return apiError("idempotencyKey is required", 400)
+    const parsed = await parseJsonBody(request, campaignReviewSchema)
+    if (!parsed.ok) return parsed.response
+
+    const body = parsed.data
+    const { submissionId, status, idempotencyKey } = body
+    const feedback = body.feedback?.trim() ?? ""
 
     const submission = await getSubmission(submissionId)
     if (!submission) return apiError("Submission not found", 404)
     if (submission.status !== "submitted") return apiError("Submission already reviewed", 400)
-    const idempotencyUserId = submission.creatorId
 
+    const campaign = await getCampaign(submission.campaignId)
+    if (!campaign) return apiError("Campaign not found", 404)
+    if (!canManageCampaign(campaign, auth)) return apiError("Forbidden", 403)
+
+    const idempotencyUserId = submission.creatorId
     const hit = getIdempotentResponse(idempotencyUserId, idempotencyKey)
     if (hit) {
       return new NextResponse(hit.body, {
@@ -43,10 +46,7 @@ export async function POST(request: Request) {
       })
     }
 
-    const campaign = await getCampaign(submission.campaignId)
-    if (!campaign) return apiError("Campaign not found", 404)
-
-    await updateSubmission(submissionId, { status, feedback })
+    await updateSubmission(submissionId, { status, feedback: feedback || undefined })
 
     if (status === "approved") {
       if (campaign.budget < campaign.rewardPerCreator) {

@@ -5,6 +5,7 @@
  * hover = muted looping preview; single click = play with sound; double click = watch page.
  */
 import { useCallback, useEffect, useRef, useState } from "react"
+import Link from "next/link"
 import { useRouter } from "next/navigation"
 import type { TalentVideo } from "@/lib/types"
 import { creators } from "@/data/videos"
@@ -12,7 +13,10 @@ import { formatCount, formatDuration } from "@/lib/format"
 import ImageWithFallback from "@/components/ui/ImageWithFallback"
 import VideoEngagementOverlay from "@/components/video/VideoEngagementOverlay"
 import { useWatchProgressRatio } from "@/hooks/useWatchProgressRatio"
-import { safePlayMedia } from "@/lib/uxSafe"
+import { safePlayMediaVoid } from "@/lib/uxSafe"
+import { useAuthOptional } from "@/components/providers/AuthProvider"
+import { getClientFirestore } from "@/lib/firebase/client"
+import { followUser, getFollowState, unfollowUser } from "@/lib/firebase/profile"
 
 const CLICK_DELAY_MS = 260
 
@@ -28,12 +32,18 @@ export default function MediumVideoCard({
   nextVideoUrl?: string | null
 }) {
   const router = useRouter()
+  const auth = useAuthOptional()
   const creator = creators.find((c) => c.id === video.creatorId)
-  const handle = creator?.handle ?? (video.creatorId === "upload" ? "you" : "creator")
+  const handle = (video.username ?? creator?.handle ?? (video.creatorId === "upload" ? "you" : "creator")).trim()
   const displayName = creator?.displayName ?? `@${handle}`
+  const targetUid = (video.uid ?? video.creatorId ?? "").trim()
+  const canFollow = Boolean(auth?.user?.userId && targetUid && auth.user.userId !== targetUid)
+  const profileHref = handle ? `/profile/${encodeURIComponent(handle)}` : "#"
 
   const [isHover, setIsHover] = useState(false)
   const [inlinePlaying, setInlinePlaying] = useState(false)
+  const [following, setFollowing] = useState(false)
+  const [followBusy, setFollowBusy] = useState(false)
   const videoRef = useRef<HTMLVideoElement | null>(null)
   const inlineRef = useRef<HTMLVideoElement | null>(null)
   const posterFrameRef = useRef<HTMLVideoElement | null>(null)
@@ -54,7 +64,7 @@ export default function MediumVideoCard({
     const el = inlineRef.current
     if (!el) return
     el.muted = false
-    void safePlayMedia(el, { context: "MediumVideoCard-inline", mutedFallback: false })
+    safePlayMediaVoid(el, { context: "MediumVideoCard-inline", mutedFallback: false })
   }, [inlinePlaying])
 
   useEffect(() => {
@@ -62,6 +72,41 @@ export default function MediumVideoCard({
       if (clickTimerRef.current) clearTimeout(clickTimerRef.current)
     }
   }, [])
+
+  useEffect(() => {
+    let cancelled = false
+    if (!canFollow || !auth?.user?.userId) return
+    void (async () => {
+      try {
+        const isFollowing = await getFollowState(getClientFirestore(), auth.user!.userId, targetUid)
+        if (!cancelled) setFollowing(isFollowing)
+      } catch {
+        if (!cancelled) setFollowing(false)
+      }
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [auth?.user?.userId, canFollow, targetUid])
+
+  const handleFollowToggle = useCallback(async () => {
+    if (!canFollow || !auth?.user?.userId || followBusy) return
+    const prev = following
+    setFollowBusy(true)
+    setFollowing(!prev)
+    try {
+      const db = getClientFirestore()
+      if (prev) {
+        await unfollowUser(db, auth.user.userId, targetUid)
+      } else {
+        await followUser(db, auth.user.userId, targetUid)
+      }
+    } catch {
+      setFollowing(prev)
+    } finally {
+      setFollowBusy(false)
+    }
+  }, [auth?.user?.userId, canFollow, followBusy, following, targetUid])
 
   const toggleInlinePlayback = useCallback(() => {
     const el = inlineRef.current
@@ -73,7 +118,7 @@ export default function MediumVideoCard({
     if (!el) return
     if (el.paused) {
       el.muted = false
-      void safePlayMedia(el, { context: "MediumVideoCard-inline-toggle", mutedFallback: false })
+      safePlayMediaVoid(el, { context: "MediumVideoCard-inline-toggle", mutedFallback: false })
     } else {
       el.pause()
     }
@@ -225,16 +270,34 @@ export default function MediumVideoCard({
             <div className="absolute bottom-2 right-2 z-[11] rounded bg-black/75 px-1.5 py-0.5 text-[11px] font-medium tabular-nums text-white shadow-sm">
               {formatDuration(video.durationSeconds)}
             </div>
-            <div className="absolute left-2 top-2 z-[11] flex items-center gap-2 rounded-full bg-black/60 px-1.5 py-1 ring-1 ring-white/10 backdrop-blur">
+            <Link
+              href={profileHref}
+              className="absolute left-2 top-2 z-[11] flex items-center gap-2 rounded-full bg-black/60 px-1.5 py-1 ring-1 ring-white/10 backdrop-blur"
+              onClick={(e) => e.stopPropagation()}
+            >
               <div className="h-6 w-6 overflow-hidden rounded-full ring-1 ring-white/20">
                 <ImageWithFallback
-                  src={creator?.avatarUrl ?? "/avatars/placeholder.svg"}
-                  alt=""
+                  src={video.userProfilePic || creator?.avatarUrl || "/avatars/placeholder.svg"}
+                  alt={handle}
                   className="h-full w-full object-cover"
                 />
               </div>
               <span className="max-w-[110px] truncate text-[10px] font-semibold text-white/90">@{handle}</span>
-            </div>
+            </Link>
+            {canFollow ? (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.preventDefault()
+                  e.stopPropagation()
+                  void handleFollowToggle()
+                }}
+                disabled={followBusy}
+                className="absolute right-2 top-2 z-[12] rounded-full bg-white/90 px-2 py-1 text-[10px] font-semibold text-black transition hover:bg-white disabled:opacity-70"
+              >
+                {following ? "Following" : "Follow"}
+              </button>
+            ) : null}
             {video.contentType === "ai" ? (
               <div className="absolute right-2 top-2 z-[11] rounded bg-violet-600/95 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white ring-1 ring-violet-300/40">
                 AI
@@ -251,18 +314,28 @@ export default function MediumVideoCard({
         </div>
 
         <div className="mt-2 flex gap-3 px-0.5 pb-1">
-          <div className="relative mt-0.5 h-9 w-9 shrink-0 overflow-hidden rounded-full bg-zinc-800 ring-1 ring-white/10">
+          <Link
+            href={profileHref}
+            className="relative mt-0.5 h-9 w-9 shrink-0 overflow-hidden rounded-full bg-zinc-800 ring-1 ring-white/10"
+            onClick={(e) => e.stopPropagation()}
+          >
             <ImageWithFallback
-              src={creator?.avatarUrl ?? "/avatars/placeholder.svg"}
-              alt=""
+              src={video.userProfilePic || creator?.avatarUrl || "/avatars/placeholder.svg"}
+              alt={handle}
               className="h-full w-full object-cover"
             />
-          </div>
+          </Link>
           <div className="min-w-0 flex-1">
             <h3 className="line-clamp-2 text-sm font-bold leading-snug text-white group-hover:text-white">
               {video.title}
             </h3>
-            <p className="mt-1 truncate text-xs font-semibold text-zinc-300">{displayName}</p>
+            <Link
+              href={profileHref}
+              className="mt-1 block truncate text-xs font-semibold text-zinc-300 hover:text-white"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {video.username ? `@${video.username}` : displayName}
+            </Link>
             <p className="mt-0.5 text-xs font-normal text-zinc-500">
               {formatCount(video.stats.views)} views
             </p>

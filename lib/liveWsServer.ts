@@ -1,6 +1,6 @@
 /**
  * WebSocket server for live streams: real-time chat, viewer counts, gifts, pins.
- * Path: /ws/live?liveId=&userId=
+ * Path: /ws/live?liveId=&token=
  * Attach via attachLiveWebSocketServer (see server.ts).
  */
 
@@ -13,6 +13,7 @@ import { getPinnedMessageId } from "@/lib/liveChatMetaStore"
 import { canSendMessage, recordMessageSent } from "@/lib/liveChatRateLimiter"
 import { evaluateChatSafety, logGuardianActivity } from "@/lib/guardianControlStore"
 import { allowWsMessage } from "@/lib/wsRateLimiter"
+import { verifyWsToken } from "@/lib/auth/jwtTokens"
 
 export const LIVE_WS_PATH = "/ws/live"
 
@@ -57,12 +58,6 @@ function leaveRoom(ws: WebSocket): void {
   meta.liveId = null
 }
 
-function safeUserId(raw: string | undefined): string | null {
-  const u = String(raw ?? "").trim()
-  if (u.length < 4 || u.length > 200) return null
-  return u
-}
-
 function safeLiveId(raw: string | undefined): string | null {
   const id = String(raw ?? "").trim()
   if (id.length < 4 || id.length > 200) return null
@@ -81,9 +76,11 @@ export function attachLiveWebSocketServer(server: Server): void {
     })
   })
 
-  wss.on("connection", async (ws, request) => {
+  wss.on("connection", (ws, request) => {
+    void (async () => {
     const q = parse(request.url ?? "", true).query
-    const userId = safeUserId(typeof q.userId === "string" ? q.userId : undefined)
+    const tokenRaw = typeof q.token === "string" ? q.token.trim() : ""
+    const userId = tokenRaw ? await verifyWsToken(tokenRaw) : null
     const liveId = safeLiveId(typeof q.liveId === "string" ? q.liveId : undefined)
 
     if (!userId || !liveId) {
@@ -122,6 +119,7 @@ export function attachLiveWebSocketServer(server: Server): void {
     ws.on("error", () => {
       leaveRoom(ws)
     })
+    })()
   })
 }
 

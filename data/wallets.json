@@ -64,5 +64,16 @@
     },
     "totalSpent": 0,
     "totalEarned": 0
+  },
+  "xqOlvp93KcVMLcSN3JPadTyuwZg2": {
+    "userId": "xqOlvp93KcVMLcSN3JPadTyuwZg2",
+    "balances": {
+      "main": 0,
+      "earning": 0,
+      "referral": 0,
+      "locked": 0
+    },
+    "totalSpent": 0,
+    "totalEarned": 0
   }
 }

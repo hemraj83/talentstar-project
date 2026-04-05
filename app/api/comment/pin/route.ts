@@ -1,5 +1,8 @@
+// ⚠️ DEPRECATED API - replaced by /api/comments/*
 import { NextResponse } from "next/server"
 import { apiError, logApiError } from "@/lib/api"
+import { parseJsonBody } from "@/lib/api/parseJsonBody"
+import { commentPinPostBodySchema } from "@/lib/schemas/apiJsonBodies"
 import { pinComment, unpinComment } from "@/lib/commentsEngagement"
 import { getCommentById } from "@/lib/commentsEngagementStore"
 import { comments as seedComments } from "@/data/comments"
@@ -9,12 +12,14 @@ export async function POST(request: Request) {
   try {
     const auth = await requireAuthenticatedUser(request)
     if (auth instanceof Response) return auth
-    const body = (await request.json()) as {
-      videoId?: string
-      commentId?: string | null
-    }
-    const videoId = body.videoId?.trim()
-    const commentId = body.commentId?.trim() || null
+    const parsed = await parseJsonBody(request, commentPinPostBodySchema)
+    if (!parsed.ok) return parsed.response
+    const body = parsed.data
+    const videoId = body.videoId
+    const commentId =
+      body.commentId === null || body.commentId === undefined
+        ? null
+        : String(body.commentId).trim() || null
 
     if (!videoId) return apiError("videoId required")
 

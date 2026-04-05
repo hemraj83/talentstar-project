@@ -18,6 +18,7 @@ import {
 } from "react-icons/fa"
 import { useStartPanel } from "@/components/layout/start-panel-context"
 import { isBodyPortalReady } from "@/lib/uxSafe"
+import { primaryNav, secondaryNav } from "@/components/app-shell/nav"
 
 type RowProps = {
   href: string
@@ -119,72 +120,55 @@ export default function StartPanel() {
             </div>
             <nav className="flex-1 overflow-y-auto px-3 py-4 ts-scrollbar">
               <section className="mb-6">
-                <SectionTitle>Account</SectionTitle>
+                <SectionTitle>Explore</SectionTitle>
                 <div className="flex flex-col gap-0.5">
-                  <PanelRow
-                    href="/profile/talentkid"
-                    label="Profile"
-                    icon={<FaUser className="h-4 w-4" />}
-                    onNavigate={closePanel}
-                  />
-                  <PanelRow
-                    href="/profile/talentkid"
-                    label="Followers"
-                    icon={<FaUsers className="h-4 w-4" />}
-                    onNavigate={closePanel}
-                  />
-                  <PanelRow
-                    href="/subscriptions"
-                    label="Subscriptions"
-                    icon={<FaBookmark className="h-4 w-4" />}
-                    onNavigate={closePanel}
-                  />
+                  {primaryNav.slice(0, 8).map((it) => (
+                    <PanelRow
+                      key={it.href}
+                      href={it.href}
+                      label={it.label}
+                      icon={<it.icon className="h-4 w-4" />}
+                      onNavigate={closePanel}
+                    />
+                  ))}
                 </div>
               </section>
               <section className="mb-6">
                 <SectionTitle>Creator Tools</SectionTitle>
                 <div className="flex flex-col gap-0.5">
-                  <PanelRow
-                    href="/upload"
-                    label="Upload"
-                    icon={<FaUpload className="h-4 w-4" />}
-                    onNavigate={closePanel}
-                  />
-                  <PanelRow
-                    href="/studio"
-                    label="Creator Studio"
-                    icon={<FaCrown className="h-4 w-4" />}
-                    onNavigate={closePanel}
-                  />
-                  <PanelRow
-                    href="/analytics"
-                    label="Analytics"
-                    icon={<FaChartLine className="h-4 w-4" />}
-                    onNavigate={closePanel}
-                  />
-                  <PanelRow
-                    href="/wallet"
-                    label="Earnings"
-                    icon={<FaWallet className="h-4 w-4" />}
-                    onNavigate={closePanel}
-                  />
+                  {secondaryNav
+                    .filter((it) => ["/upload", "/studio", "/dashboard", "/wallet", "/analytics"].includes(it.href))
+                    .map((it) => (
+                      <PanelRow
+                        key={it.href}
+                        href={it.href}
+                        label={it.label === "Wallet" ? "Earnings" : it.label}
+                        icon={<it.icon className="h-4 w-4" />}
+                        onNavigate={closePanel}
+                      />
+                    ))}
                 </div>
               </section>
               <section>
                 <SectionTitle>System</SectionTitle>
                 <div className="flex flex-col gap-0.5">
                   <PanelRow
-                    href="/settings"
-                    label="Settings"
-                    icon={<FaCog className="h-4 w-4" />}
-                    onNavigate={closePanel}
-                  />
-                  <PanelRow
                     href="/settings/help"
                     label="Help"
                     icon={<FaQuestionCircle className="h-4 w-4" />}
                     onNavigate={closePanel}
                   />
+                  {secondaryNav
+                    .filter((it) => ["/settings", "/profile/talentkid", "/subscriptions", "/parent/dashboard"].includes(it.href))
+                    .map((it) => (
+                      <PanelRow
+                        key={it.href}
+                        href={it.href}
+                        label={it.label}
+                        icon={<it.icon className="h-4 w-4" />}
+                        onNavigate={closePanel}
+                      />
+                    ))}
                 </div>
               </section>
             </nav>

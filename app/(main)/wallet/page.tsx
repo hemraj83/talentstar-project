@@ -2,12 +2,16 @@
 
 import Link from "next/link"
 import { useWalletOptional } from "@/components/providers/WalletProvider"
+import { useWalletSimOptional } from "@/components/wallet/WalletSimProvider"
 import useAnonUserId from "@/lib/useAnonUserId"
 import { FaCoins, FaLock, FaChartPie, FaHistory, FaPlusCircle } from "react-icons/fa"
 
 export default function WalletOverviewPage() {
   const userId = useAnonUserId()
   const wallet = useWalletOptional()
+  const walletSim = useWalletSimOptional()
+  const spendableCoins =
+    userId && walletSim ? walletSim.getCoins(userId) : typeof wallet?.balance === "number" ? wallet.balance : 0
 
   return (
     <div className="space-y-6">
@@ -16,7 +20,7 @@ export default function WalletOverviewPage() {
         <div className="mt-2 flex items-baseline gap-2">
           <FaCoins className="text-[var(--ts-accent)]" />
           <span className="text-4xl font-extrabold tabular-nums text-white">
-            {(wallet?.balance ?? 0).toLocaleString()}
+            {spendableCoins.toLocaleString()}
           </span>
           <span className="text-sm text-white/50">⭐ coins</span>
         </div>

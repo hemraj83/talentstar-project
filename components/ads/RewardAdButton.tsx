@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback, useRef } from "react"
 import useAnonUserId from "@/lib/useAnonUserId"
 import { useWalletOptional } from "@/components/providers/WalletProvider"
+import { useWalletSimOptional } from "@/components/wallet/WalletSimProvider"
 
 const REWARD_COINS = 300
 const WATCH_DURATION_MS = 5000
@@ -11,6 +12,10 @@ const CLICK_DEBOUNCE_MS = 2000
 export default function RewardAdButton() {
   const userId = useAnonUserId()
   const wallet = useWalletOptional()
+  const walletSimApi = useWalletSimOptional()
+  const walletSimRef = useRef(walletSimApi)
+  walletSimRef.current = walletSimApi
+
   const [open, setOpen] = useState(false)
   const [remaining, setRemaining] = useState<number | null>(null)
   const [loading, setLoading] = useState(false)
@@ -96,6 +101,7 @@ export default function RewardAdButton() {
 
         if (res.ok && data.success) {
           setRewarded(true)
+          if (userId) walletSimRef.current?.grantCoins(userId, REWARD_COINS)
           wallet?.refresh?.()
           refreshStatus()
           setTimeout(() => {
@@ -126,7 +132,7 @@ export default function RewardAdButton() {
     }
   }, [])
 
-  if (!userId || !wallet) return null
+  if (!userId || !walletSimApi) return null
 
   return (
     <>

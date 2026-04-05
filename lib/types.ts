@@ -54,6 +54,9 @@ export type VideoStats = {
  */
 export type TalentVideo = {
   id: string
+  uid?: string
+  username?: string
+  userProfilePic?: string
   title: string
   description: string
   category: TalentCategory

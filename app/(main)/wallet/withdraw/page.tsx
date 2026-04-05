@@ -1,7 +1,8 @@
 "use client"
 
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useEffect, useMemo, useState } from "react"
 import { useWalletOptional } from "@/components/providers/WalletProvider"
+import { COIN_ECONOMY, convertCoinsToRupee } from "@/lib/coinEconomy"
 import { CREDENTIALS_INCLUDE, refreshAuthSession } from "@/lib/sessionClient"
 
 type Payout = {
@@ -83,6 +84,8 @@ export default function WalletWithdrawPage() {
   }
 
   const earning = wallet?.balances?.earning ?? 0
+  const coinAmount = Math.floor(Number(amount) || 0)
+  const estimatedInr = useMemo(() => convertCoinsToRupee(coinAmount), [coinAmount])
 
   return (
     <div className="space-y-6">
@@ -94,6 +97,10 @@ export default function WalletWithdrawPage() {
         <p className="mt-2 text-xs text-white/45">
           Minimum request: {minAmount.toLocaleString()} coins. One pending request at a time. You must verify OTP
           (Wallet → Security) or enter a fresh OTP below.
+        </p>
+        <p className="mt-2 text-xs text-white/45">
+          Withdraw rate: 1 coin = ₹{COIN_ECONOMY.INR_PER_COIN_WITHDRAW} (buy rate is ₹1 ={" "}
+          {COIN_ECONOMY.COINS_PER_INR} coins — cash-out uses a lower rate so the platform can operate safely).
         </p>
       </div>
 
@@ -108,6 +115,15 @@ export default function WalletWithdrawPage() {
             className="mt-1 w-full rounded-xl border border-white/10 bg-black/30 px-4 py-3 text-white focus:border-[var(--ts-accent)]/50 focus:outline-none focus:ring-2 focus:ring-[var(--ts-accent)]/25"
             placeholder={String(minAmount)}
           />
+          {coinAmount > 0 ? (
+            <p className="mt-1 text-xs text-white/50">
+              Estimated payout:{" "}
+              <span className="font-medium text-white/75">
+                ₹{estimatedInr.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+              </span>{" "}
+              for {coinAmount.toLocaleString()} coins
+            </p>
+          ) : null}
         </div>
         <div>
           <label className="text-sm font-medium text-white/80">OTP (if not verified this session)</label>

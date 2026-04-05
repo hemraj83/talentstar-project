@@ -1,6 +1,7 @@
 import Link from "next/link"
 import { FaArrowLeft } from "react-icons/fa"
 import WalletSubnav from "@/components/wallet/WalletSubnav"
+import PageContainer from "@/components/layout/PageContainer"
 
 export const metadata = {
   title: "Wallet — TalentStar",
@@ -9,7 +10,7 @@ export const metadata = {
 
 export default function WalletLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="mx-auto max-w-4xl space-y-6 px-4 py-8">
+    <PageContainer className="max-w-4xl space-y-6 py-8">
       <div className="flex flex-wrap items-center gap-4">
         <Link
           href="/"
@@ -22,6 +23,6 @@ export default function WalletLayout({ children }: { children: React.ReactNode }
       </div>
       <WalletSubnav />
       {children}
-    </div>
+    </PageContainer>
   )
 }

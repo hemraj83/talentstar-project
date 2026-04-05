@@ -31,6 +31,8 @@ export type Campaign = {
   deadline: string
   status: CampaignStatus
   createdAt: string
+  /** JWT subject of brand user who created the campaign (for ownership checks). */
+  ownerUserId?: string | null
 }
 
 export type CampaignApplication = {
@@ -71,7 +73,9 @@ async function writeCampaigns(campaigns: Campaign[]): Promise<void> {
   await safeWrite(CAMPAIGNS_JSON, campaigns)
 }
 
-export async function createCampaign(input: Omit<Campaign, "id" | "filledSlots" | "status" | "createdAt">): Promise<Campaign> {
+export async function createCampaign(
+  input: Omit<Campaign, "id" | "filledSlots" | "status" | "createdAt">,
+): Promise<Campaign> {
   const campaigns = await readCampaigns()
   const c: Campaign = {
     ...input,

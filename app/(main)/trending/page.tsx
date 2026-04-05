@@ -9,6 +9,7 @@ import LiveBattlesNow from "@/components/arena/LiveBattlesNow"
 import { buildTrendingOrder } from "@/lib/feedTrending"
 import { injectAdsIntoFeed } from "@/lib/feedWithAds"
 import { getTrustMultiplierMapForVideos } from "@/lib/trustScoreStore"
+import PageContainer from "@/components/layout/PageContainer"
 
 export default async function TrendingPage() {
   const uploads = await getUploads()
@@ -22,7 +23,7 @@ export default async function TrendingPage() {
   const initialItems = await injectAdsIntoFeed(ranked)
 
   return (
-    <div className="space-y-6">
+    <PageContainer className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <div className="text-sm text-[var(--ts-text-2)]">Algorithmic ranking</div>
@@ -44,7 +45,7 @@ export default async function TrendingPage() {
       <LiveBattlesNow />
 
       <TrendingFeedShell initialItems={initialItems} initialVideos={ranked} limit={12} />
-    </div>
+    </PageContainer>
   )
 }
 
