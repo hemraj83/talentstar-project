@@ -43,3 +43,7 @@ next-env.d.ts
 
 # local uploads (videos + thumbnails)
 /public/uploads
+
+# safeJson timestamped backups + quarantine (stable *.json.bak is optional to commit)
+/data/*.json.bak.*
+/data/*.json.corrupt.*.bak

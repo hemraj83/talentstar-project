@@ -76,10 +76,34 @@
           "seconds": 18.104999999999997,
           "lastAtISO": "2026-04-05T13:14:09.779Z",
           "category": "dance"
+        },
+        "v8": {
+          "seconds": 3.406,
+          "lastAtISO": "2026-04-05T13:14:13.561Z",
+          "category": "singing"
         }
       },
       "categoryAffinity": {
-        "dance": 0.150875
+        "dance": 0.150875,
+        "singing": 0.028383333333333333
+      }
+    },
+    "u_86e8c8da55261824277caf7c73d62944": {
+      "watchByVideo": {
+        "v3": {
+          "seconds": 47.047,
+          "lastAtISO": "2026-04-05T18:22:06.670Z",
+          "category": "dance"
+        },
+        "v8": {
+          "seconds": 19.453,
+          "lastAtISO": "2026-04-05T18:20:46.063Z",
+          "category": "singing"
+        }
+      },
+      "categoryAffinity": {
+        "dance": 2.392058333333334,
+        "singing": 0.16210833333333333
       }
     }
   }
