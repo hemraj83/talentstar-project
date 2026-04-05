@@ -10,7 +10,12 @@ export default function PageContainer({
   className?: string
 }) {
   return (
-    <div className={["mx-auto w-full max-w-[1200px] px-4 md:px-6 lg:px-8", className ?? ""].join(" ")}>
+    <div
+      className={[
+        "mx-auto w-full max-w-[var(--ts-content-max)]",
+        className ?? "",
+      ].join(" ")}
+    >
       {children}
     </div>
   )

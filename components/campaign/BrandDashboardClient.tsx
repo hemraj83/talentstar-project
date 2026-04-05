@@ -312,7 +312,7 @@ export default function BrandDashboardClient() {
         <div className="lg:col-span-2">
           {selectedCampaign ? (
             <div className="space-y-6">
-              <div className="ts-card rounded-2xl p-4">
+              <div className="ts-card rounded-2xl p-5">
                 <h4 className="font-semibold text-white">{selectedCampaign.title}</h4>
                 <p className="mt-1 text-sm text-white/70">{selectedCampaign.description}</p>
                 <div className="mt-2 text-xs text-white/60">
@@ -320,7 +320,7 @@ export default function BrandDashboardClient() {
                 </div>
               </div>
 
-              <div className="ts-card rounded-2xl p-4">
+              <div className="ts-card rounded-2xl p-5">
                 <h4 className="mb-3 font-semibold text-white">Applications</h4>
                 {applications.length === 0 ? (
                   <p className="text-sm text-white/60">No applications yet.</p>
@@ -372,7 +372,7 @@ export default function BrandDashboardClient() {
                 )}
               </div>
 
-              <div className="ts-card rounded-2xl p-4">
+              <div className="ts-card rounded-2xl p-5">
                 <h4 className="mb-3 font-semibold text-white">Submissions</h4>
                 {submissions.length === 0 ? (
                   <p className="text-sm text-white/60">No submissions yet.</p>

@@ -6,29 +6,144 @@
 @import "tailwindcss";
 
 :root {
-  /* v0-style dark base */
-  --ts-bg: #0a0a0b;
-  --ts-bg-2: #141416;
-  --ts-bg-card: #18181b;
-  /* Primary: pink/red gradient */
+  /* Brand (shared across themes) */
   --ts-primary: #ec4899;
   --ts-primary-2: #f43f5e;
-  /* Accent: purple/orange */
   --ts-accent: #a855f7;
   --ts-accent-2: #f97316;
   --ts-accent-gold: #f5c542;
-  --ts-text: #fafafa;
-  --ts-text-2: #a1a1aa;
-  /* Spacing system */
+
   --ts-space: 20px;
   --ts-space-lg: 24px;
   --ts-radius: 16px;
-  /* Premium chrome (header / floating UI) */
+  --ts-header-height: 4.125rem;
+  --ts-shorts-viewport-h: calc(100dvh - var(--ts-header-height));
+  --ts-layout-max: 1920px;
+  --ts-content-max: 1200px;
+  --ts-readable-max: 42rem;
+
+  --ts-space-1: 0.25rem;
+  --ts-space-2: 0.5rem;
+  --ts-space-3: 0.75rem;
+  --ts-space-4: 1rem;
+  --ts-space-5: 1.25rem;
+  --ts-space-6: 1.5rem;
+  --ts-space-8: 2rem;
+  --ts-space-10: 2.5rem;
+  --ts-space-12: 3rem;
+
+  --ts-text-2xs: 0.6875rem;
+  --ts-text-xs: 0.75rem;
+  --ts-text-sm: 0.875rem;
+  --ts-text-base: 1rem;
+  --ts-text-lg: 1.125rem;
+  --ts-text-xl: 1.25rem;
+  --ts-text-2xl: 1.5rem;
+  --ts-leading-tight: 1.25;
+  --ts-leading-snug: 1.35;
+  --ts-leading-normal: 1.5;
+  --ts-leading-relaxed: 1.6;
+  --ts-tracking-tight: -0.02em;
+  --ts-tracking-label: 0.1em;
+
+  --ts-radius-sm: 10px;
+  --ts-radius-md: 12px;
+  --ts-radius-lg: var(--ts-radius);
+  --ts-radius-xl: 20px;
+
+  --ts-card-radius: 14px;
+
+  /* —— Light theme (default) —— */
+  color-scheme: light;
+  --ts-bg: #f4f4f6;
+  --ts-bg-2: #e8e8ed;
+  --ts-bg-card: #ffffff;
+  --ts-text: #0a0a0b;
+  --ts-text-2: #64748b;
+  --ts-border: rgba(15, 23, 42, 0.1);
+  --ts-border-muted: rgba(15, 23, 42, 0.06);
+  --ts-border-card: rgba(15, 23, 42, 0.09);
+  --ts-border-card-hover: rgba(15, 23, 42, 0.14);
+  --ts-border-header: rgba(15, 23, 42, 0.08);
+  --ts-surface-muted: rgba(15, 23, 42, 0.04);
+  --ts-surface-hover: rgba(15, 23, 42, 0.06);
+  --ts-body-bg:
+    radial-gradient(1000px 480px at 10% -10%, rgba(236, 72, 153, 0.06), transparent 55%),
+    radial-gradient(880px 420px at 92% -8%, rgba(168, 85, 247, 0.05), transparent 58%),
+    linear-gradient(180deg, #ffffff 0%, #f4f4f6 42%, #ececf2 100%);
+  --ts-ambient-bg:
+    radial-gradient(900px 400px at 10% -5%, rgba(236, 72, 153, 0.05), transparent 50%),
+    radial-gradient(700px 350px at 90% 0%, rgba(168, 85, 247, 0.04), transparent 50%),
+    radial-gradient(600px 300px at 50% 100%, rgba(236, 72, 153, 0.03), transparent 45%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.65), transparent);
+  --ts-chrome-bg: color-mix(in srgb, #ffffff 88%, transparent);
+  --ts-glass-fill: color-mix(in srgb, #ffffff 92%, transparent);
+  --ts-glass-border: rgba(15, 23, 42, 0.09);
+  --ts-glass-highlight: rgba(255, 255, 255, 0.95);
+  --ts-shadow-chrome: 0 4px 24px rgba(0, 0, 0, 0.06), 0 1px 0 rgba(255, 255, 255, 0.85) inset;
+  --ts-shadow-float: 0 4px 24px rgba(0, 0, 0, 0.08);
+  --ts-card-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.92) inset,
+    0 1px 2px rgba(0, 0, 0, 0.04),
+    0 6px 20px rgba(0, 0, 0, 0.06);
+  --ts-card-shadow-hover:
+    0 1px 0 rgba(255, 255, 255, 1) inset,
+    0 2px 4px rgba(0, 0, 0, 0.05),
+    0 14px 36px rgba(0, 0, 0, 0.1);
+  --ts-card-glow-halo: 0 0 40px rgba(236, 72, 153, 0.09);
+  --ts-card-glow-halo-hover: 0 0 52px rgba(236, 72, 153, 0.14);
+  --ts-scroll-thumb: rgba(15, 23, 42, 0.22);
+  --ts-scroll-thumb-hover: rgba(15, 23, 42, 0.35);
+  --ts-focus: rgba(236, 72, 153, 0.55);
+  --ts-skeleton-base: color-mix(in srgb, var(--ts-bg-2) 90%, var(--ts-text) 4%);
+  --ts-skeleton-shimmer-mid: color-mix(in srgb, #ffffff 72%, var(--ts-bg-2));
+}
+
+html.dark {
+  color-scheme: dark;
+  --ts-bg: #0a0a0b;
+  --ts-bg-2: #141416;
+  --ts-bg-card: #18181b;
+  --ts-text: #fafafa;
+  --ts-text-2: #a1a1aa;
+  --ts-border: rgba(255, 255, 255, 0.1);
+  --ts-border-muted: rgba(255, 255, 255, 0.06);
+  --ts-border-card: rgba(255, 255, 255, 0.07);
+  --ts-border-card-hover: rgba(255, 255, 255, 0.11);
+  --ts-border-header: rgba(255, 255, 255, 0.08);
+  --ts-surface-muted: rgba(255, 255, 255, 0.04);
+  --ts-surface-hover: rgba(255, 255, 255, 0.06);
+  --ts-body-bg:
+    radial-gradient(1200px 520px at 12% -8%, rgba(236, 72, 153, 0.09), transparent 56%),
+    radial-gradient(980px 480px at 88% -12%, rgba(168, 85, 247, 0.075), transparent 58%),
+    radial-gradient(800px 400px at 50% 108%, rgba(249, 115, 22, 0.04), transparent 50%),
+    linear-gradient(180deg, #050506 0%, #0a0a0b 38%, #0c0c10 100%);
+  --ts-ambient-bg:
+    radial-gradient(900px 400px at 10% -5%, rgba(236, 72, 153, 0.08), transparent 50%),
+    radial-gradient(700px 350px at 90% 0%, rgba(168, 85, 247, 0.06), transparent 50%),
+    radial-gradient(600px 300px at 50% 100%, rgba(236, 72, 153, 0.04), transparent 45%),
+    linear-gradient(180deg, rgba(0, 0, 0, 0.2), transparent);
   --ts-chrome-bg: color-mix(in srgb, var(--ts-bg) 72%, transparent);
   --ts-glass-fill: color-mix(in srgb, #0c0c0e 55%, transparent);
   --ts-glass-border: rgba(255, 255, 255, 0.09);
   --ts-glass-highlight: rgba(255, 255, 255, 0.06);
   --ts-shadow-chrome: 0 8px 32px rgba(0, 0, 0, 0.45), 0 1px 0 rgba(255, 255, 255, 0.04) inset;
+  --ts-shadow-float: 0 4px 24px rgba(0, 0, 0, 0.35);
+  --ts-card-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.045) inset,
+    0 1px 2px rgba(0, 0, 0, 0.04),
+    0 6px 20px rgba(0, 0, 0, 0.09);
+  --ts-card-shadow-hover:
+    0 1px 0 rgba(255, 255, 255, 0.06) inset,
+    0 2px 4px rgba(0, 0, 0, 0.05),
+    0 14px 36px rgba(0, 0, 0, 0.14);
+  --ts-card-glow-halo: 0 0 48px rgba(236, 72, 153, 0.045);
+  --ts-card-glow-halo-hover: 0 0 56px rgba(236, 72, 153, 0.07);
+  --ts-scroll-thumb: rgba(255, 255, 255, 0.14);
+  --ts-scroll-thumb-hover: rgba(255, 255, 255, 0.22);
+  --ts-focus: rgba(236, 72, 153, 0.6);
+  --ts-skeleton-base: color-mix(in srgb, var(--ts-bg-card) 58%, black);
+  --ts-skeleton-shimmer-mid: rgba(255, 255, 255, 0.14);
 }
 
 html,
@@ -41,11 +156,12 @@ html {
 }
 
 body {
-  background:
-    radial-gradient(1200px 520px at 12% -8%, rgba(236, 72, 153, 0.09), transparent 56%),
-    radial-gradient(980px 480px at 88% -12%, rgba(168, 85, 247, 0.075), transparent 58%),
-    radial-gradient(800px 400px at 50% 108%, rgba(249, 115, 22, 0.04), transparent 50%),
-    linear-gradient(180deg, #050506 0%, #0a0a0b 38%, #0c0c10 100%);
+  font-family: var(--font-inter, ui-sans-serif), system-ui, sans-serif;
+  font-size: var(--ts-text-base);
+  line-height: var(--ts-leading-normal);
+  letter-spacing: var(--ts-tracking-tight);
+  background: var(--ts-body-bg);
+  background-color: var(--ts-bg);
   color: var(--ts-text);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -54,26 +170,36 @@ body {
 
 /* Subtle ambient (pink/purple v0-style) */
 .ts-ambient {
-  background:
-    radial-gradient(900px 400px at 10% -5%, rgba(236, 72, 153, 0.08), transparent 50%),
-    radial-gradient(700px 350px at 90% 0%, rgba(168, 85, 247, 0.06), transparent 50%),
-    radial-gradient(600px 300px at 50% 100%, rgba(236, 72, 153, 0.04), transparent 45%),
-    linear-gradient(180deg, rgba(0, 0, 0, 0.2), transparent);
+  background: var(--ts-ambient-bg);
 }
 
 .ts-card {
   background: var(--ts-bg-card);
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  border-radius: var(--ts-radius);
-  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.4);
+  border: 1px solid var(--ts-border-card);
+  border-radius: var(--ts-card-radius) !important;
+  box-shadow: var(--ts-card-shadow);
   backdrop-filter: blur(12px);
-  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+  -webkit-backdrop-filter: blur(12px);
+  transition:
+    transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.2s ease;
 }
 
 .ts-card:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(236, 72, 153, 0.08);
-  border-color: rgba(236, 72, 153, 0.12);
+  transform: translateY(-3px);
+  box-shadow: var(--ts-card-shadow-hover);
+  border-color: var(--ts-border-card-hover);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ts-card {
+    transition-duration: 0.01ms;
+  }
+
+  .ts-card:hover {
+    transform: none;
+  }
 }
 
 /* Subtle glow on hover for interactive elements */
@@ -90,10 +216,17 @@ body {
 }
 
 .ts-pressable {
-  transition: transform 0.14s ease, box-shadow 0.14s ease, filter 0.14s ease;
+  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.16s ease;
 }
+
+.ts-pressable:hover {
+  transform: scale(1.02);
+  opacity: 0.94;
+}
+
 .ts-pressable:active {
-  transform: translateY(1px) scale(0.985);
+  transform: scale(0.97);
+  opacity: 1;
 }
 
 .ts-click-feedback {
@@ -171,14 +304,40 @@ body {
 
 /* Card with gradient highlight (hero / featured) */
 .ts-card-glow {
-  background: linear-gradient(135deg, var(--ts-bg-card) 0%, rgba(24, 24, 27, 0.95) 100%);
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  border-radius: var(--ts-radius);
-  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.4), 0 0 60px rgba(236, 72, 153, 0.06);
+  background: linear-gradient(
+    135deg,
+    var(--ts-bg-card) 0%,
+    color-mix(in srgb, var(--ts-bg-card) 82%, var(--ts-bg-2)) 100%
+  );
+  border: 1px solid var(--ts-border-card);
+  border-radius: var(--ts-card-radius) !important;
+  box-shadow: var(--ts-card-shadow), var(--ts-card-glow-halo);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  transition:
+    transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.2s ease;
+}
+
+.ts-card-glow:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--ts-card-shadow-hover), var(--ts-card-glow-halo-hover);
+  border-color: var(--ts-border-card-hover);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ts-card-glow {
+    transition-duration: 0.01ms;
+  }
+
+  .ts-card-glow:hover {
+    transform: none;
+  }
 }
 
 .ts-focus-ring:focus-visible {
-  outline: 2px solid rgba(236, 72, 153, 0.6);
+  outline: 2px solid var(--ts-focus);
   outline-offset: 2px;
 }
 
@@ -197,7 +356,7 @@ body {
   -webkit-backdrop-filter: blur(14px) saturate(1.2);
   border: 1px solid var(--ts-glass-border);
   box-shadow:
-    0 4px 24px rgba(0, 0, 0, 0.35),
+    var(--ts-shadow-float),
     0 1px 0 var(--ts-glass-highlight) inset;
 }
 
@@ -206,10 +365,69 @@ body {
     transform: none;
     filter: none;
   }
+
+  .ts-pressable:hover,
+  .ts-pressable:active {
+    transform: none;
+  }
+}
+
+/* —— Design system: main column rhythm (horizontal gutter lives on DashboardShell grid) —— */
+.ts-page-shell {
+  width: 100%;
+  min-width: 0;
+  padding-bottom: var(--ts-space-8);
+}
+
+@media (min-width: 1024px) {
+  .ts-page-shell {
+    padding-bottom: var(--ts-space-10);
+  }
+}
+
+/* Desktop sidebar: glass rail + scroll */
+.ts-sidebar-surface {
+  border-radius: var(--ts-radius-xl);
+  border: 1px solid var(--ts-glass-border);
+  background: color-mix(in srgb, var(--ts-bg-2) 72%, transparent);
+  backdrop-filter: blur(18px) saturate(1.28);
+  -webkit-backdrop-filter: blur(18px) saturate(1.28);
+  box-shadow:
+    var(--ts-shadow-float),
+    0 1px 0 var(--ts-glass-highlight) inset;
+  padding: var(--ts-space-3) var(--ts-space-2);
+}
+
+/* Overline labels (nav sections, SaaS hierarchy) */
+.ts-label-overline {
+  font-size: var(--ts-text-2xs);
+  font-weight: 700;
+  letter-spacing: var(--ts-tracking-label);
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--ts-text-2) 88%, transparent);
+}
+
+/* Prose-friendly heading defaults inside app pages */
+.ts-prose-page h1 {
+  font-size: var(--ts-text-2xl);
+  line-height: var(--ts-leading-tight);
+  font-weight: 700;
+  letter-spacing: var(--ts-tracking-tight);
+}
+.ts-prose-page h2 {
+  font-size: var(--ts-text-xl);
+  line-height: var(--ts-leading-snug);
+  font-weight: 600;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ts-page-shell {
+    scroll-behavior: auto;
+  }
 }
 
 .ts-scrollbar {
-  scrollbar-color: rgba(255, 255, 255, 0.18) rgba(0, 0, 0, 0);
+  scrollbar-color: var(--ts-scroll-thumb) transparent;
   scrollbar-width: thin;
 }
 
@@ -218,14 +436,14 @@ body {
 }
 
 .ts-scrollbar::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.14);
+  background: var(--ts-scroll-thumb);
   border-radius: 999px;
-  border: 2px solid rgba(0, 0, 0, 0);
+  border: 2px solid transparent;
   background-clip: padding-box;
 }
 
 .ts-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.22);
+  background: var(--ts-scroll-thumb-hover);
   background-clip: padding-box;
 }
 
@@ -239,20 +457,38 @@ body {
   display: none;
 }
 
-/* Smooth page transition (hybrid layout navigation) */
+/* Route content: simple fade (opacity only) */
 @keyframes ts-page-in {
   from {
     opacity: 0;
-    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.animate-in {
+  animation: ts-page-in 0.22s ease-out both;
+}
+
+/* Large main column: scroll-driven reveal (below-fold only; no JS) */
+@supports (animation-timeline: view()) {
+  .ts-reveal-section {
+    animation: ts-section-reveal 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation-timeline: view();
+    animation-range: entry 5% cover 30%;
+  }
+}
+
+@keyframes ts-section-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
   }
   to {
     opacity: 1;
     transform: translateY(0);
   }
-}
-
-.animate-in {
-  animation: ts-page-in 0.18s ease-out both;
 }
 
 @keyframes ts-skeleton-shimmer {
@@ -264,17 +500,35 @@ body {
   }
 }
 
-/* Shimmer skeleton helper */
+/**
+ * Single skeleton primitive: theme base + horizontal shimmer.
+ * Add layout-only classes (rounded-*, h-*, w-*, aspect-*, ring-*) in markup — no extra components.
+ * `.ts-skeleton-shimmer` is an alias for backwards compatibility.
+ */
+.ts-skeleton,
 .ts-skeleton-shimmer {
-  background-image: linear-gradient(90deg, rgba(255, 255, 255, 0.03), rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.03));
+  background-color: var(--ts-skeleton-base);
+  background-image: linear-gradient(
+    90deg,
+    transparent,
+    var(--ts-skeleton-shimmer-mid),
+    transparent
+  );
   background-size: 200% 100%;
-  animation: ts-skeleton-shimmer 1.2s ease-in-out infinite;
+  background-repeat: no-repeat;
+  animation: ts-skeleton-shimmer 1.22s ease-in-out infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .animate-in {
     animation: none !important;
   }
+
+  .ts-reveal-section {
+    animation: none !important;
+  }
+
+  .ts-skeleton,
   .ts-skeleton-shimmer {
     animation: none !important;
   }

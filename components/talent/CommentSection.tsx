@@ -129,7 +129,7 @@ export default function CommentSection({
   }
 
   return (
-    <div className="ts-card rounded-3xl p-4 sm:p-5">
+    <div className="ts-card rounded-3xl p-5 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <div className="text-sm font-semibold text-white">Comments</div>

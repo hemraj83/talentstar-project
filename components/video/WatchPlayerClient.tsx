@@ -6,7 +6,7 @@ import type { TalentCategory } from "@/lib/types"
 const VideoPlayerWatch = dynamic(() => import("@/components/video/VideoPlayerWatch"), {
   ssr: false,
   loading: () => (
-    <div className="aspect-video w-full animate-pulse rounded-xl bg-zinc-900/80 ring-1 ring-white/10" />
+    <div className="aspect-video w-full rounded-xl ts-skeleton ring-1 ring-[var(--ts-border-card)]" />
   ),
 })
 

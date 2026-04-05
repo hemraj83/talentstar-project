@@ -14,7 +14,7 @@ import { formatDuration } from "@/lib/format"
 import type { TalentCategory } from "@/lib/types"
 import { saveWatchProgressLocal } from "@/lib/watchProgressLocal"
 import LockedVideoOverlay from "./LockedVideoOverlay"
-import { safePlayMediaVoid } from "@/lib/uxSafe"
+import { safePlayMedia, safePlayMediaVoid } from "@/lib/uxSafe"
 import TipVideoGiftOverlay from "@/components/tip/TipVideoGiftOverlay"
 
 type Props = {
@@ -134,12 +134,14 @@ export default function VideoPlayer({
     }
   }
 
+  // `<video key={videoId}>` remounts the element when the clip changes; re-apply volume/mute or the new
+  // instance stays at browser defaults (often silent until user toggles controls).
   useEffect(() => {
     const el = videoRef.current
     if (!el) return
     el.volume = volume
     el.muted = muted
-  }, [volume, muted])
+  }, [volume, muted, videoId, src])
 
   useEffect(() => {
     const el = videoRef.current
@@ -163,6 +165,8 @@ export default function VideoPlayer({
       setPlaying(true)
       // Hide poster overlay if playback starts before loadedmetadata (fixes audio-only / frozen poster).
       setReady(true)
+      // Autoplay / first play() may be muted by policy while React state still says unmuted.
+      if (videoRef.current?.muted) setMuted(true)
     }
     const onPause = () => setPlaying(false)
 
@@ -181,7 +185,7 @@ export default function VideoPlayer({
       el.removeEventListener("pause", onPause)
       el.removeEventListener("ended", onEnded)
     }
-  }, [])
+  }, [videoId, src])
 
   useEffect(() => {
     const onFsChange = () => {
@@ -212,8 +216,15 @@ export default function VideoPlayer({
   function togglePlay() {
     const el = videoRef.current
     if (!el) return
-    if (el.paused) safePlayMediaVoid(el, { context: "VideoPlayer", mutedFallback: true })
-    else el.pause()
+    if (el.paused) {
+      void safePlayMedia(el, { context: "VideoPlayer", mutedFallback: true }).then((started) => {
+        if (!started) return
+        // Browser may force mute on play(); keep React state in sync so user can unmute.
+        if (el.muted) setMuted(true)
+      })
+    } else {
+      el.pause()
+    }
   }
 
   function seekTo(next: number) {

@@ -140,7 +140,7 @@ function CreatorTabs({
               <Link
                 key={live.id}
                 href="/live"
-                className="group overflow-hidden rounded-2xl ts-card transition hover:translate-y-[-2px]"
+                className="group overflow-hidden rounded-2xl ts-card transition"
               >
                 <div className="relative aspect-video overflow-hidden bg-white/5">
                   <ImageWithFallback

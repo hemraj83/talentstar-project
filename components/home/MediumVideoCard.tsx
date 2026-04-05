@@ -4,8 +4,9 @@
  * Home feed — real thumbnail when present; otherwise first video frame;
  * hover = muted looping preview; single click = play with sound; double click = watch page.
  */
-import { useCallback, useEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useRef, useState, memo } from "react"
 import Link from "next/link"
+import Image from "next/image"
 import { useRouter } from "next/navigation"
 import type { TalentVideo } from "@/lib/types"
 import { creators } from "@/data/videos"
@@ -20,7 +21,7 @@ import { followUser, getFollowState, unfollowUser } from "@/lib/firebase/profile
 
 const CLICK_DELAY_MS = 260
 
-export default function MediumVideoCard({
+function MediumVideoCard({
   video,
   showNotInterested,
   onNotInterested,
@@ -166,17 +167,58 @@ export default function MediumVideoCard({
     }
   }, [])
 
+  const handleMediaKeyDown = useCallback(
+    (e: React.KeyboardEvent) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault()
+        scheduleSingleClick()
+      }
+    },
+    [scheduleSingleClick],
+  )
+
+  const stopPropagationClick = useCallback((e: React.MouseEvent) => {
+    e.stopPropagation()
+  }, [])
+
+  const onPosterLoadedMetadata = useCallback((e: React.SyntheticEvent<HTMLVideoElement>) => {
+    const v = e.currentTarget
+    const dur = v.duration
+    if (Number.isFinite(dur) && dur > 0) {
+      const t = Math.min(Math.max(0.25, dur * 0.12), Math.max(0, dur - 0.05))
+      v.currentTime = t
+    }
+  }, [])
+
+  const onPosterSeeked = useCallback((e: React.SyntheticEvent<HTMLVideoElement>) => {
+    e.currentTarget.pause()
+  }, [])
+
+  const handleNotInterestedClick = useCallback(
+    (e: React.MouseEvent) => {
+      e.preventDefault()
+      e.stopPropagation()
+      onNotInterested?.(video.id)
+    },
+    [onNotInterested, video.id],
+  )
+
+  const handleFollowButtonClick = useCallback(
+    (e: React.MouseEvent) => {
+      e.preventDefault()
+      e.stopPropagation()
+      void handleFollowToggle()
+    },
+    [handleFollowToggle],
+  )
+
   return (
     <div className="relative">
       {showNotInterested && onNotInterested ? (
         <button
           type="button"
           className="absolute right-2 top-2 z-[20] rounded-lg bg-black/80 px-2 py-1 text-[10px] font-semibold uppercase tracking-wide text-white/90 ring-1 ring-white/15 backdrop-blur-sm transition hover:bg-black/90 ts-focus-ring"
-          onClick={(e) => {
-            e.preventDefault()
-            e.stopPropagation()
-            onNotInterested(video.id)
-          }}
+          onClick={handleNotInterestedClick}
         >
           Not interested
         </button>
@@ -189,12 +231,7 @@ export default function MediumVideoCard({
           onMouseLeave={handleMouseLeave}
           onClick={scheduleSingleClick}
           onDoubleClick={handleDoubleClick}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" || e.key === " ") {
-              e.preventDefault()
-              scheduleSingleClick()
-            }
-          }}
+          onKeyDown={handleMediaKeyDown}
           role="button"
           tabIndex={0}
           aria-label={`Play ${video.title}. Double-click to open full page.`}
@@ -221,14 +258,25 @@ export default function MediumVideoCard({
                 preload="metadata"
               />
             ) : hasThumb ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={thumb}
-                alt={video.title}
-                className="absolute inset-0 h-full w-full object-cover"
-                loading="lazy"
-                decoding="async"
-              />
+              thumb.startsWith("/") ? (
+                <Image
+                  src={thumb}
+                  alt={video.title}
+                  fill
+                  className="object-cover"
+                  sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                  loading="lazy"
+                />
+              ) : (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={thumb}
+                  alt={video.title}
+                  className="absolute inset-0 h-full w-full object-cover"
+                  loading="lazy"
+                  decoding="async"
+                />
+              )
             ) : videoSrc ? (
               <video
                 ref={posterFrameRef}
@@ -237,17 +285,8 @@ export default function MediumVideoCard({
                 muted
                 playsInline
                 preload="metadata"
-                onLoadedMetadata={(e) => {
-                  const v = e.currentTarget
-                  const dur = v.duration
-                  if (Number.isFinite(dur) && dur > 0) {
-                    const t = Math.min(Math.max(0.25, dur * 0.12), Math.max(0, dur - 0.05))
-                    v.currentTime = t
-                  }
-                }}
-                onSeeked={(e) => {
-                  e.currentTarget.pause()
-                }}
+                onLoadedMetadata={onPosterLoadedMetadata}
+                onSeeked={onPosterSeeked}
               />
             ) : (
               <div className="absolute inset-0 flex items-center justify-center bg-black text-xs text-white/45">
@@ -273,7 +312,7 @@ export default function MediumVideoCard({
             <Link
               href={profileHref}
               className="absolute left-2 top-2 z-[11] flex items-center gap-2 rounded-full bg-black/60 px-1.5 py-1 ring-1 ring-white/10 backdrop-blur"
-              onClick={(e) => e.stopPropagation()}
+              onClick={stopPropagationClick}
             >
               <div className="h-6 w-6 overflow-hidden rounded-full ring-1 ring-white/20">
                 <ImageWithFallback
@@ -287,11 +326,7 @@ export default function MediumVideoCard({
             {canFollow ? (
               <button
                 type="button"
-                onClick={(e) => {
-                  e.preventDefault()
-                  e.stopPropagation()
-                  void handleFollowToggle()
-                }}
+                onClick={handleFollowButtonClick}
                 disabled={followBusy}
                 className="absolute right-2 top-2 z-[12] rounded-full bg-white/90 px-2 py-1 text-[10px] font-semibold text-black transition hover:bg-white disabled:opacity-70"
               >
@@ -317,7 +352,7 @@ export default function MediumVideoCard({
           <Link
             href={profileHref}
             className="relative mt-0.5 h-9 w-9 shrink-0 overflow-hidden rounded-full bg-zinc-800 ring-1 ring-white/10"
-            onClick={(e) => e.stopPropagation()}
+            onClick={stopPropagationClick}
           >
             <ImageWithFallback
               src={video.userProfilePic || creator?.avatarUrl || "/avatars/placeholder.svg"}
@@ -332,7 +367,7 @@ export default function MediumVideoCard({
             <Link
               href={profileHref}
               className="mt-1 block truncate text-xs font-semibold text-zinc-300 hover:text-white"
-              onClick={(e) => e.stopPropagation()}
+              onClick={stopPropagationClick}
             >
               {video.username ? `@${video.username}` : displayName}
             </Link>
@@ -345,3 +380,5 @@ export default function MediumVideoCard({
     </div>
   )
 }
+
+export default memo(MediumVideoCard)

@@ -225,7 +225,7 @@ function SkeletonGrid() {
       {Array.from({ length: 6 }).map((_, i) => (
         <div
           key={i}
-          className="aspect-video animate-pulse rounded-2xl bg-gradient-to-br from-zinc-800/90 to-zinc-950 ring-1 ring-white/5"
+          className="aspect-video rounded-2xl ts-skeleton ring-1 ring-[var(--ts-border-card)]"
         />
       ))}
     </div>

@@ -131,29 +131,29 @@ function DashboardSkeleton() {
       <div className="grid gap-4 sm:grid-cols-3">
         {[1, 2, 3].map((i) => (
           <div key={i} className="ts-card rounded-2xl p-6">
-            <div className="ts-skeleton-shimmer h-4 w-24 rounded" />
-            <div className="mt-2 h-10 w-32 rounded ts-skeleton-shimmer" />
+            <div className="ts-skeleton h-4 w-24 rounded" />
+            <div className="mt-2 h-10 w-32 rounded ts-skeleton" />
           </div>
         ))}
       </div>
       <div className="ts-card rounded-2xl p-6">
-        <div className="ts-skeleton-shimmer mb-4 h-4 w-40 rounded" />
-        <div className="h-48 rounded ts-skeleton-shimmer" />
+        <div className="ts-skeleton mb-4 h-4 w-40 rounded" />
+        <div className="h-48 rounded ts-skeleton" />
       </div>
       <div className="grid gap-6 lg:grid-cols-2">
         <div className="ts-card rounded-2xl p-6">
-          <div className="ts-skeleton-shimmer mb-4 h-4 w-36 rounded" />
+          <div className="ts-skeleton mb-4 h-4 w-36 rounded" />
           <div className="space-y-3">
             {[1, 2, 3, 4, 5].map((i) => (
-              <div key={i} className="h-12 rounded ts-skeleton-shimmer" />
+              <div key={i} className="h-12 rounded ts-skeleton" />
             ))}
           </div>
         </div>
         <div className="ts-card rounded-2xl p-6">
-          <div className="ts-skeleton-shimmer mb-4 h-4 w-32 rounded" />
+          <div className="ts-skeleton mb-4 h-4 w-32 rounded" />
           <div className="space-y-3">
             {[1, 2, 3, 4, 5].map((i) => (
-              <div key={i} className="h-10 rounded ts-skeleton-shimmer" />
+              <div key={i} className="h-10 rounded ts-skeleton" />
             ))}
           </div>
         </div>

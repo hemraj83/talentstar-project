@@ -19,17 +19,18 @@ import { useStartPanel } from "@/components/layout/start-panel-context"
 import NotificationBell from "@/components/app-shell/NotificationBell"
 import WalletBadge from "@/components/app-shell/WalletBadge"
 import LocaleSwitcher from "@/components/app-shell/LocaleSwitcher"
+import ThemeToggle from "@/components/app-shell/ThemeToggle"
 import SmartSearch from "@/components/search/SmartSearch"
 const ProfileMenu = dynamic(() => import("@/components/layout/ProfileMenu"), {
   loading: () => (
     <div
-      className="w-64 rounded-xl border border-white/10 bg-[var(--ts-bg-2)]/98 p-2 shadow-2xl backdrop-blur-xl"
+      className="w-64 rounded-xl border border-[var(--ts-border-card)] bg-[var(--ts-bg-card)] p-2 shadow-2xl backdrop-blur-xl"
       aria-hidden
     >
-      <div className="h-[4.25rem] animate-pulse rounded-lg bg-white/[0.06]" />
+      <div className="h-[4.25rem] rounded-lg ts-skeleton ring-1 ring-[var(--ts-border-card)]" />
       <nav className="mt-2 flex flex-col gap-0.5 px-0.5" aria-hidden>
         {[0, 1, 2, 3].map((k) => (
-          <div key={k} className="h-9 animate-pulse rounded-lg bg-white/[0.05]" />
+          <div key={k} className="h-9 rounded-lg ts-skeleton ring-1 ring-[var(--ts-border-card)]" />
         ))}
       </nav>
     </div>
@@ -102,17 +103,17 @@ export default function Header() {
   }, [])
 
   return (
-    <header className="ts-chrome-header sticky top-0 z-50 overflow-visible border-b border-white/[0.08]">
+    <header className="ts-chrome-header sticky top-0 z-50 overflow-visible border-b border-[var(--ts-header-border)]">
       <div
         className="pointer-events-none absolute inset-x-0 bottom-0 h-px ts-premium-divider"
         aria-hidden
       />
-      <div className="relative mx-auto flex w-full max-w-[1920px] items-center gap-4 overflow-visible px-4 py-3 sm:gap-6 sm:px-6">
+      <div className="relative mx-auto flex min-h-[var(--ts-header-height)] w-full max-w-[var(--ts-layout-max)] items-center gap-4 overflow-visible px-4 sm:gap-5 sm:px-5 lg:gap-6 lg:px-6">
         <div className="flex min-w-0 shrink-0 items-center gap-2.5 sm:gap-3">
           <button
             type="button"
             onClick={toggleStartPanel}
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--ts-radius)] text-white/90 ring-1 ring-white/[0.1] transition hover:bg-white/[0.08] hover:ring-white/[0.14] ts-focus-ring ts-pressable"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--ts-radius)] text-[var(--ts-text)] ring-1 ring-[var(--ts-border-muted)] transition hover:bg-[var(--ts-surface-hover)] ts-focus-ring ts-pressable"
             title="Menu"
             aria-label={startPanelOpen ? "Close menu" : "Open menu"}
             data-expanded={startPanelOpen ? "true" : "false"}
@@ -131,17 +132,18 @@ export default function Header() {
           <div className="md:hidden">
             <Link
               href="/categories"
-              className="rounded-[var(--ts-radius)] border border-white/10 bg-white/5 px-3 py-2 text-xs font-semibold text-white/80 ts-pressable"
+              className="rounded-[var(--ts-radius)] border border-[var(--ts-border-card)] bg-[var(--ts-surface-muted)] px-3 py-2 text-xs font-semibold text-[var(--ts-text-2)] ts-pressable"
             >
               Search
             </Link>
           </div>
+          <ThemeToggle />
           <LocaleSwitcher />
           <WalletBadge />
           <NotificationBell />
           <Link
             href="/brand/dashboard"
-            className="hidden items-center gap-2 rounded-[var(--ts-radius)] px-2 py-2 text-sm text-[var(--ts-text-2)] transition hover:bg-white/5 hover:text-[var(--ts-text)] xl:inline-flex ts-pressable"
+            className="hidden items-center gap-2 rounded-[var(--ts-radius)] px-2 py-2 text-sm text-[var(--ts-text-2)] transition hover:bg-[var(--ts-surface-muted)] hover:text-[var(--ts-text)] xl:inline-flex ts-pressable"
             title="Brand Dashboard"
           >
             <FaChartBar className="h-4 w-4" />
@@ -163,7 +165,7 @@ export default function Header() {
             <button
               type="button"
               onClick={() => setProfileOpen((o) => !o)}
-              className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-[var(--ts-radius)] bg-white/[0.06] ring-1 ring-white/[0.12] transition hover:bg-white/[0.1] hover:ring-[var(--ts-primary)]/25 ts-focus-ring ts-pressable"
+              className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-[var(--ts-radius)] bg-[var(--ts-surface-muted)] ring-1 ring-[var(--ts-border-card)] transition hover:bg-[var(--ts-surface-hover)] hover:ring-[var(--ts-primary)]/25 ts-focus-ring ts-pressable"
               aria-label="Account menu"
               aria-haspopup="menu"
               data-expanded={profileOpen ? "true" : "false"}
@@ -181,14 +183,14 @@ export default function Header() {
                 <div
                   className={
                     showPicture && user?.picture
-                      ? "sr-only flex h-full w-full items-center justify-center text-sm font-semibold text-white"
+                      ? "sr-only flex h-full w-full items-center justify-center text-sm font-semibold text-[var(--ts-text)]"
                       : "flex h-full w-full items-center justify-center"
                   }
                 >
                   {authBusy ? (
-                    <span className="h-5 w-5 rounded-full bg-white/20 animate-pulse" aria-hidden />
+                    <span className="h-5 w-5 rounded-full bg-[var(--ts-border-card)] animate-pulse" aria-hidden />
                   ) : (
-                    <span className="text-sm font-semibold text-white">
+                    <span className="text-sm font-semibold text-[var(--ts-text)]">
                       {showPicture && user?.picture ? avatarSrLabel : avatarText}
                     </span>
                   )}

@@ -102,7 +102,7 @@ export default function StatusBar() {
           ? Array.from({ length: 5 }).map((_, i) => (
               <div key={i} className="flex shrink-0 flex-col items-center gap-1.5" style={{ width: AVATAR_PX }}>
                 <div
-                  className="rounded-full bg-zinc-800/60 ts-skeleton-shimmer"
+                  className="rounded-full ts-skeleton ring-1 ring-[var(--ts-border-card)]"
                   style={{ width: AVATAR_PX, height: AVATAR_PX }}
                 />
               </div>

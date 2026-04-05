@@ -3,7 +3,7 @@
 import type { MutableRefObject } from "react"
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import ShortVideoCard, { type ShortVideo } from "@/components/ShortVideoCard"
-import { devWarn } from "@/lib/uxSafe"
+import { devWarn, scrollBehaviorForFeed } from "@/lib/uxSafe"
 
 const BATCH = 12
 const KEEP_MAX = 42
@@ -99,7 +99,7 @@ export default function ShortsPlayer({
   }, [initialItems])
   /* eslint-enable react-hooks/set-state-in-effect */
 
-  const scrollToIndex = useCallback((next: number) => {
+  const scrollToIndex = useCallback((next: number, opts?: { instant?: boolean }) => {
     const el = containerRef.current
     if (!el) return
     const idx = Math.max(0, Math.min(next, itemsRef.current.length - 1))
@@ -108,7 +108,7 @@ export default function ShortsPlayer({
       devWarn("[ts-scroll] Shorts: row height missing", { idx })
       return
     }
-    el.scrollTo({ top: idx * h, behavior: "auto" })
+    el.scrollTo({ top: idx * h, behavior: scrollBehaviorForFeed(opts) })
   }, [])
 
   const handleActiveVideoError = useCallback(
@@ -119,7 +119,7 @@ export default function ShortsPlayer({
       devWarn("[Shorts] skipped broken video", { index: idx, id })
       const next = idx + 1
       if (next < list.length) {
-        queueMicrotask(() => scrollToIndex(next))
+        queueMicrotask(() => scrollToIndex(next, { instant: true }))
       }
     },
     [scrollToIndex],
@@ -135,7 +135,7 @@ export default function ShortsPlayer({
         wheelLockRef.current = false
       }, 450)
       const dir = e.deltaY > 0 ? 1 : -1
-      scrollToIndex(activeIndexRef.current + dir)
+      scrollToIndex(activeIndexRef.current + dir, { instant: true })
     },
     [scrollToIndex],
   )
@@ -153,10 +153,10 @@ export default function ShortsPlayer({
       if (t instanceof HTMLInputElement || t instanceof HTMLTextAreaElement) return
       if (e.key === "ArrowDown" || e.key === "j" || e.key === "J") {
         e.preventDefault()
-        scrollToIndex(activeIndexRef.current + 1)
+        scrollToIndex(activeIndexRef.current + 1, { instant: false })
       } else if (e.key === "ArrowUp" || e.key === "k" || e.key === "K") {
         e.preventDefault()
-        scrollToIndex(activeIndexRef.current - 1)
+        scrollToIndex(activeIndexRef.current - 1, { instant: false })
       }
     }
     window.addEventListener("keydown", onKey)
@@ -214,15 +214,16 @@ export default function ShortsPlayer({
       const dt = Date.now() - start.t
       if (dt > 700) return
       if (Math.abs(dy) < 48) return
-      scrollToIndex(activeIndexRef.current + (dy < 0 ? 1 : -1))
+      scrollToIndex(activeIndexRef.current + (dy < 0 ? 1 : -1), { instant: false })
     },
     [scrollToIndex],
   )
 
-  /** React preload: active ±1 → auto (not full list) */
+  /** React preload: active ±2 (bounded) — next/prev clips warm faster */
   const heavyPreloadSet = useMemo(() => {
     const s = new Set<number>()
-    for (const i of [activeIndex - 1, activeIndex, activeIndex + 1]) {
+    for (let o = -2; o <= 2; o++) {
+      const i = activeIndex + o
       if (i >= 0) s.add(i)
     }
     return s
@@ -248,25 +249,31 @@ export default function ShortsPlayer({
         devWarn("[Shorts] neighbor preload failed", { slideIdx, e })
       }
     }
+    boost(activeIndex - 2)
     boost(activeIndex - 1)
     boost(activeIndex + 1)
+    boost(activeIndex + 2)
   }, [activeIndex, items.length])
 
   useEffect(() => {
     const root = containerRef.current
     if (!root || items.length === 0) return
-    const target = activeIndex + 2
-    if (target >= items.length) return
+    const targets = [activeIndex + 2, activeIndex + 3, activeIndex - 2].filter(
+      (t) => t >= 0 && t < items.length && t !== activeIndex,
+    )
+    if (!targets.length) return
 
     const run = () => {
-      const wrap = root.querySelector(`[data-short-idx="${target}"]`)
-      const v = wrap?.querySelector("video") as HTMLVideoElement | null
-      if (!v) return
-      try {
-        v.preload = "auto"
-        v.load()
-      } catch {
-        /* noop */
+      for (const target of targets) {
+        const wrap = root.querySelector(`[data-short-idx="${target}"]`)
+        const v = wrap?.querySelector("video") as HTMLVideoElement | null
+        if (!v) continue
+        try {
+          v.preload = "auto"
+          v.load()
+        } catch {
+          /* noop */
+        }
       }
     }
 
@@ -293,21 +300,22 @@ export default function ShortsPlayer({
   const topPad = rowH ? startIdx * rowH : 0
   const bottomPad = rowH ? Math.max(0, (items.length - (endIdx + 1)) * rowH) : 0
 
-  const slideHeightClass = "h-[calc(100svh-92px)] min-h-[calc(100svh-92px)]"
+  const slideHeightClass =
+    "h-[var(--ts-shorts-viewport-h)] min-h-[var(--ts-shorts-viewport-h)] shrink-0"
 
   return (
     <div className="relative">
-      <div className="mx-auto w-full max-w-[520px]">
+      <div className="mx-auto w-full max-w-full sm:max-w-[min(100%,540px)]">
         <div
           ref={containerRef}
-          className="h-[calc(100svh-92px)] w-full snap-y snap-mandatory overflow-y-scroll overscroll-y-contain rounded-3xl border border-white/[0.09] bg-black shadow-[0_28px_90px_-24px_rgba(0,0,0,0.88)] ring-1 ring-white/[0.05] ts-scrollbar [scrollbar-gutter:stable] [touch-action:pan-y]"
+          className="h-[var(--ts-shorts-viewport-h)] w-full snap-y snap-mandatory overflow-y-scroll overscroll-y-contain rounded-none border-0 bg-black shadow-none ring-0 [-webkit-overflow-scrolling:touch] scroll-smooth sm:rounded-3xl sm:border sm:border-white/[0.09] sm:shadow-[0_28px_90px_-24px_rgba(0,0,0,0.88)] sm:ring-1 sm:ring-white/[0.05] ts-scrollbar [scrollbar-gutter:stable] [touch-action:pan-y]"
           onTouchStart={onTouchStart}
           onTouchEnd={onTouchEnd}
         >
           <div style={{ height: topPad }} aria-hidden />
           {items.length === 0 ? (
             <div
-              className={`flex items-center justify-center ${slideHeightClass} rounded-3xl bg-gradient-to-b from-zinc-950 to-black px-4 text-center text-sm font-medium text-white/50`}
+              className={`flex items-center justify-center ${slideHeightClass} rounded-none bg-gradient-to-b from-zinc-950 to-black px-4 text-center text-sm font-medium text-white/50 sm:rounded-3xl`}
             >
               No Shorts available yet.
             </div>
@@ -318,14 +326,15 @@ export default function ShortsPlayer({
                 <div
                   key={`${it.id}_${idx}`}
                   data-short-idx={idx}
-                  className="snap-start snap-always [scroll-snap-stop:always]"
+                  className={`snap-start snap-always [scroll-snap-stop:always] ${slideHeightClass}`}
                 >
                   <ShortVideoCard
+                    edgeToEdge
                     item={it}
                     isActive={idx === activeIndex}
                     shouldPreload={heavyPreloadSet.has(idx)}
                     onActiveVideoError={() => handleActiveVideoError(idx)}
-                    onEnded={() => scrollToIndex(idx + 1)}
+                    onEnded={() => scrollToIndex(idx + 1, { instant: false })}
                   />
                 </div>
               )

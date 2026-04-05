@@ -1,9 +1,26 @@
+import path from "node:path"
+import { fileURLToPath } from "node:url"
 import type { NextConfig } from "next"
 
+/** App directory (this file lives here). Fixes monorepo lockfile picking parent root so `images` config applies in dev. */
+const appDir = path.dirname(fileURLToPath(import.meta.url))
+
 const nextConfig: NextConfig = {
+  turbopack: {
+    root: appDir,
+  },
   serverExternalPackages: ["ws"],
   poweredByHeader: false,
   compress: true,
+  images: {
+    remotePatterns: [
+      { protocol: "https", hostname: "picsum.photos", pathname: "/**" },
+      { protocol: "https", hostname: "res.cloudinary.com", pathname: "/**" },
+      { protocol: "https", hostname: "imagedelivery.net", pathname: "/**" },
+      { protocol: "https", hostname: "firebasestorage.googleapis.com", pathname: "/**" },
+      { protocol: "https", hostname: "lh3.googleusercontent.com", pathname: "/**" },
+    ],
+  },
   reactStrictMode: true,
   async redirects() {
     return [

@@ -11,7 +11,7 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
     <div className="ts-ambient min-h-screen">
       <Suspense
         fallback={
-          <div className="min-h-[40vh] animate-pulse rounded-2xl bg-white/[0.03] ring-1 ring-white/[0.06]" />
+          <div className="min-h-[40vh] rounded-2xl ts-skeleton ring-1 ring-[var(--ts-border-card)]" />
         }
       >
         <AppShell>{children}</AppShell>

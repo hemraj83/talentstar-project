@@ -25,7 +25,7 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <html lang="en" className={`${inter.variable} h-full`}>
+    <html lang="en" className={`${inter.variable} h-full`} suppressHydrationWarning>
       <body className="min-h-full bg-[var(--ts-bg)] text-[var(--ts-text)] ts-scrollbar">
         <AppProviders>{children}</AppProviders>
       </body>

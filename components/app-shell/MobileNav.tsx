@@ -8,8 +8,8 @@ export default function MobileNav() {
   const pathname = usePathname()
 
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-50 border-t border-white/5 bg-[var(--ts-bg)]/95 backdrop-blur-xl lg:hidden">
-      <div className="mx-auto flex max-w-[900px] items-center justify-around gap-1 px-4 py-3">
+    <nav className="fixed bottom-0 left-0 right-0 z-[55] border-t border-white/[0.08] bg-[color-mix(in_srgb,var(--ts-bg)_78%,transparent)] backdrop-blur-2xl backdrop-saturate-150 lg:hidden">
+      <div className="mx-auto flex w-full max-w-[var(--ts-layout-max)] items-center justify-around gap-0.5 px-2 py-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] sm:gap-1 sm:px-4 sm:py-3">
         {mobileBottomNav.map((it) => {
           const active = pathname === it.href
           const Icon = it.icon
