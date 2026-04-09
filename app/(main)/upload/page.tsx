@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react"
 import Link from "next/link"
 import VideoLink from "@/components/routing/VideoLink"
 import { useRouter } from "next/navigation"
-import { FaCheckCircle, FaCloudUploadAlt, FaRobot, FaVideo } from "react-icons/fa"
+import { FaCheckCircle, FaCloudUploadAlt, FaRobot, FaUser, FaUsers } from "react-icons/fa"
 import type { TalentCategory } from "@/lib/types"
 import { categoryDisplayLabel } from "@/lib/categoryLabels"
 import { CREATOR_TALENT_TYPE_OPTIONS } from "@/lib/parseCategory"
@@ -12,7 +12,7 @@ import { creators } from "@/data/videos"
 
 const UPLOAD_CREATOR_OPTIONS = creators.filter((c) => c.id !== "upload")
 
-type UploadPhase = "loading" | "choose" | "real" | "ai"
+type UploadPhase = "loading" | "choose" | "solo" | "group" | "ai"
 
 const categories: TalentCategory[] = [
   ...CREATOR_TALENT_TYPE_OPTIONS,
@@ -46,10 +46,11 @@ export default function UploadPage() {
     let cancelled = false
     fetch("/api/content-intent")
       .then((r) => r.json())
-      .then((data: { origin?: string | null }) => {
+      .then((data: { contentType?: string | null }) => {
         if (cancelled) return
-        if (data.origin === "real") setPhase("real")
-        else if (data.origin === "ai") setPhase("ai")
+        if (data.contentType === "solo") setPhase("solo")
+        else if (data.contentType === "group") setPhase("group")
+        else if (data.contentType === "ai") setPhase("ai")
         else setPhase("choose")
       })
       .catch(() => {
@@ -112,6 +113,8 @@ export default function UploadPage() {
   }
 
   if (phase === "choose") {
+    const cardBase =
+      "group rounded-[var(--ts-radius)] border bg-white/[0.03] p-6 text-left transition duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ts-primary)]/50 focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--ts-bg)]"
     return (
       <div className="space-y-6">
         <div>
@@ -120,32 +123,32 @@ export default function UploadPage() {
             What are you posting?
           </h1>
           <p className="mt-2 max-w-[75ch] text-sm text-[var(--ts-text-2)]">
-            Choose <span className="font-semibold text-white">Real Content</span> for camera captures,
-            or <span className="font-semibold text-white">AI Generated Content</span> for synthetic /
-            AI-assisted work. You must pick before publishing. The label cannot be changed after a post
-            is live.
+            Pick a content type before you publish — it&apos;s stored with your video and can&apos;t be
+            changed later.{" "}
+            <span className="font-semibold text-white">Solo</span> and{" "}
+            <span className="font-semibold text-white">group</span> uploads use the same pipeline;{" "}
+            <span className="font-semibold text-white">AI</span> opens Creator Studio.
           </p>
         </div>
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
           <button
             type="button"
             onClick={async () => {
               await fetch("/api/content-intent", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ origin: "real" }),
+                body: JSON.stringify({ contentType: "solo" }),
               })
-              setPhase("real")
+              setPhase("solo")
             }}
-            className="group rounded-[var(--ts-radius)] border border-white/10 bg-white/[0.03] p-6 text-left transition hover:border-[var(--ts-primary)]/50 hover:bg-white/[0.04]"
+            className={`${cardBase} border-white/10 hover:border-[var(--ts-primary)]/45 hover:bg-white/[0.05] hover:shadow-[0_12px_40px_-20px_rgba(236,72,153,0.25)]`}
           >
             <div className="grid h-12 w-12 place-items-center rounded-2xl bg-[var(--ts-primary)]/15 ring-1 ring-[var(--ts-primary)]/25">
-              <FaVideo className="text-xl text-white" />
+              <FaUser className="text-xl text-white" />
             </div>
-            <h2 className="mt-4 text-lg font-bold text-white">Real Content</h2>
+            <h2 className="mt-4 text-lg font-bold text-white">Solo Content</h2>
             <p className="mt-2 text-sm text-[var(--ts-text-2)]">
-              Camera recordings, live performances, unmodified footage. Standard upload pipeline and
-              storage.
+              Upload your individual performance or personal content.
             </p>
           </button>
           <button
@@ -154,19 +157,38 @@ export default function UploadPage() {
               await fetch("/api/content-intent", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ origin: "ai" }),
+                body: JSON.stringify({ contentType: "group" }),
+              })
+              setPhase("group")
+            }}
+            className={`${cardBase} border-cyan-500/15 hover:border-cyan-400/40 hover:bg-cyan-950/20 hover:shadow-[0_12px_40px_-20px_rgba(34,211,238,0.2)]`}
+          >
+            <div className="grid h-12 w-12 place-items-center rounded-2xl bg-cyan-500/15 ring-1 ring-cyan-400/25">
+              <FaUsers className="text-xl text-cyan-100" />
+            </div>
+            <h2 className="mt-4 text-lg font-bold text-white">Group Content</h2>
+            <p className="mt-2 text-sm text-[var(--ts-text-2)]">
+              Upload group performances like dance, singing, or team activities.
+            </p>
+          </button>
+          <button
+            type="button"
+            onClick={async () => {
+              await fetch("/api/content-intent", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ contentType: "ai" }),
               })
               router.push("/studio/ai")
             }}
-            className="group rounded-[var(--ts-radius)] border border-violet-500/20 bg-violet-950/20 p-6 text-left transition hover:border-violet-400/40 hover:bg-violet-950/30"
+            className={`${cardBase} border-violet-500/20 bg-violet-950/15 hover:border-violet-400/45 hover:bg-violet-950/28 hover:shadow-[0_12px_40px_-20px_rgba(139,92,246,0.25)]`}
           >
             <div className="grid h-12 w-12 place-items-center rounded-2xl bg-violet-500/20 ring-1 ring-violet-400/30">
               <FaRobot className="text-xl text-violet-100" />
             </div>
             <h2 className="mt-4 text-lg font-bold text-white">AI Generated Content</h2>
             <p className="mt-2 text-sm text-[var(--ts-text-2)]">
-              Synthetic video, voice, avatars, or AI-assisted edits. Opens AI Creator Studio; posts are
-              tagged and stored separately.
+              Upload AI-created or AI-assisted content.
             </p>
           </button>
         </div>
@@ -207,7 +229,7 @@ export default function UploadPage() {
               }}
               className="rounded-2xl border border-white/15 bg-white/5 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-white/10 ts-focus-ring"
             >
-              Switch to real camera upload
+              Change content type
             </button>
           </div>
         </div>
@@ -215,16 +237,23 @@ export default function UploadPage() {
     )
   }
 
+  if (phase !== "solo" && phase !== "group") {
+    return null
+  }
+
+  const humanLabel = phase === "group" ? "Group Content" : "Solo Content"
+
   return (
     <div className="space-y-6">
       <div>
-        <div className="text-sm text-[var(--ts-text-2)]">Creator upload · Real Content</div>
+        <div className="text-sm text-[var(--ts-text-2)]">Creator upload · {humanLabel}</div>
         <h1 className="mt-1 text-2xl font-extrabold tracking-tight sm:text-3xl">
           Upload Talent
         </h1>
         <p className="mt-2 max-w-[75ch] text-sm text-[var(--ts-text-2)]">
-          Drag & drop your video, add title and description, optional thumbnail. Stored under real
-          uploads. Daily limits follow your AI Trust Score.
+          Drag & drop your video, add title and description, optional thumbnail. Daily limits follow
+          your AI Trust Score. Content type:{" "}
+          <span className="font-semibold text-white">{phase === "group" ? "group" : "solo"}</span>.
         </p>
         <button
           type="button"
@@ -449,7 +478,7 @@ export default function UploadPage() {
                 if (secondaryTags.trim()) form.set("secondaryTags", secondaryTags.trim())
                 form.set("durationSeconds", String(durationSeconds ?? 0))
                 form.set("creatorId", creatorId)
-                form.set("contentOrigin", "real")
+                form.set("contentType", phase === "group" ? "group" : "solo")
                 try {
                   const res = await fetch("/api/upload", { method: "POST", body: form })
                   const data = await res.json().catch(() => ({}))

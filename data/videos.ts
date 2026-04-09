@@ -66,7 +66,7 @@ export const videos: TalentVideo[] = [
     videoUrl: "/videos/singer.mp4",
     durationSeconds: 186,
     createdAtISO: "2026-03-13T12:20:00.000Z",
-    contentType: "real",
+    contentType: "solo",
     stats: {
       views: 1_284_120,
       likes: 92_410,
@@ -86,7 +86,7 @@ export const videos: TalentVideo[] = [
     videoUrl: "/videos/drum.mp4",
     durationSeconds: 95,
     createdAtISO: "2026-03-11T18:05:00.000Z",
-    contentType: "real",
+    contentType: "solo",
     stats: {
       views: 842_210,
       likes: 51_992,
@@ -105,7 +105,7 @@ export const videos: TalentVideo[] = [
     videoUrl: "/videos/dance.mp4",
     durationSeconds: 42,
     createdAtISO: "2026-03-14T09:10:00.000Z",
-    contentType: "real",
+    contentType: "solo",
     isLocked: true,
     unlockPrice: 500,
     stats: {
@@ -126,7 +126,7 @@ export const videos: TalentVideo[] = [
     videoUrl: "/videos/singer.mp4",
     durationSeconds: 64,
     createdAtISO: "2026-03-09T21:35:00.000Z",
-    contentType: "real",
+    contentType: "solo",
     stats: {
       views: 531_034,
       likes: 40_013,
@@ -145,7 +145,7 @@ export const videos: TalentVideo[] = [
     videoUrl: "/videos/drum.mp4",
     durationSeconds: 128,
     createdAtISO: "2026-03-07T07:15:00.000Z",
-    contentType: "real",
+    contentType: "solo",
     stats: {
       views: 219_088,
       likes: 18_442,
@@ -165,7 +165,7 @@ export const videos: TalentVideo[] = [
     videoUrl: "/videos/dance.mp4",
     durationSeconds: 142,
     createdAtISO: "2026-03-15T10:00:00.000Z",
-    contentType: "real",
+    contentType: "solo",
     stats: {
       views: 412_900,
       likes: 38_200,
@@ -185,7 +185,7 @@ export const videos: TalentVideo[] = [
     videoUrl: "/videos/singer.mp4",
     durationSeconds: 178,
     createdAtISO: "2026-03-16T14:30:00.000Z",
-    contentType: "real",
+    contentType: "solo",
     stats: {
       views: 628_400,
       likes: 52_100,

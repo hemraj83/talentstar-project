@@ -8,7 +8,7 @@ const SLIDES = [
   { title: "TalentStar", desc: "Discover Global Talent" },
   { title: "Earn & Grow", desc: "Monetize your talent" },
   { title: "AI Talent", desc: "Next-gen creativity" },
-  { title: "Live Battles", desc: "Compete & win rewards" },
+  { title: "Go Live", desc: "Stream and connect with fans" },
 ] as const
 
 type Props = {

@@ -28,9 +28,6 @@ const FeaturedInspiringRow = dynamic(() => import("@/components/home/FeaturedIns
 const LiveNowRow = dynamic(() => import("@/components/home/LiveNowRow"), {
   loading: () => <div className="h-48 rounded-2xl ts-skeleton ring-1 ring-[var(--ts-border-card)]" />,
 })
-const CompetitionBattlesRow = dynamic(() => import("@/components/home/CompetitionBattlesRow"), {
-  loading: () => <div className="h-48 rounded-2xl ts-skeleton ring-1 ring-[var(--ts-border-card)]" />,
-})
 const HomeFeedBottomRows = dynamic(() => import("@/components/home/HomeFeedBottomRows"), {
   loading: () => <div className="h-96 rounded-2xl ts-skeleton ring-1 ring-[var(--ts-border-card)]" />,
 })
@@ -349,10 +346,6 @@ export default function HomeFeed({ initialData }: Props) {
 
       <HomeSection>
         <LiveNowRow initialStreams={liveStreams ?? []} />
-      </HomeSection>
-
-      <HomeSection>
-        <CompetitionBattlesRow />
       </HomeSection>
 
       {!feedBodyEmptyActive ? (

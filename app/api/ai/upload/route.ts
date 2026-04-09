@@ -11,7 +11,7 @@ import { canCreatorUploadToday, recordSuccessfulUpload } from "@/lib/trustScoreS
 import { buildVideoDNA } from "@/lib/contentDNA"
 import { logGuardianActivity } from "@/lib/guardianControlStore"
 import { saveVideo } from "@/lib/db"
-import { CONTENT_ORIGIN_COOKIE } from "@/lib/contentOrigin"
+import { CONTENT_UPLOAD_TYPE_COOKIE } from "@/lib/contentUploadCookie"
 import { evaluateAiUploadSafety } from "@/lib/aiContentSafety"
 import { generateThumbnail } from "@/lib/generateThumbnail"
 import { requireAuthContext, requireRoles } from "@/lib/auth/authContext"
@@ -29,7 +29,7 @@ const MAX_THUMB_MB = 5
 export async function POST(request: Request) {
   try {
     const cookieStore = await cookies()
-    if (cookieStore.get(CONTENT_ORIGIN_COOKIE)?.value !== "ai") {
+    if (cookieStore.get(CONTENT_UPLOAD_TYPE_COOKIE)?.value !== "ai") {
       return NextResponse.json(
         {
           error:

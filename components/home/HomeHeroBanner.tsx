@@ -10,7 +10,7 @@ export default function HomeHeroBanner() {
       <HomeSectionHeader
         emoji="🌟"
         title="Welcome"
-        subtitle="Scroll for recommendations, trending, live, battles, shorts, and more."
+        subtitle="Scroll for recommendations, trending, live, shorts, and more."
       />
       <Link
         href="/trending"

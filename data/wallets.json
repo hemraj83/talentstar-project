@@ -86,5 +86,27 @@
     },
     "totalSpent": 0,
     "totalEarned": 0
+  },
+  "VEyhb3j820VAfI1PLwXJZZMviV63": {
+    "userId": "VEyhb3j820VAfI1PLwXJZZMviV63",
+    "balances": {
+      "main": 0,
+      "earning": 0,
+      "referral": 0,
+      "locked": 0
+    },
+    "totalSpent": 0,
+    "totalEarned": 0
+  },
+  "HCvfTCHWI6fX1RxbxRgAf6gzsAF2": {
+    "userId": "HCvfTCHWI6fX1RxbxRgAf6gzsAF2",
+    "balances": {
+      "main": 0,
+      "earning": 0,
+      "referral": 0,
+      "locked": 0
+    },
+    "totalSpent": 0,
+    "totalEarned": 0
   }
 }

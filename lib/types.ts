@@ -1,9 +1,9 @@
-/** Content type: real camera/live or AI-generated. REQUIRED on videos. */
-export type ContentType = "real" | "ai"
+/** Upload / media classification: solo, group, or AI-generated. REQUIRED on videos. */
+export type ContentType = "solo" | "group" | "ai"
 
 /**
  * Talent category (performance vertical). REQUIRED on `TalentVideo`.
- * Note: `contentType` is separate (real vs AI-generated media).
+ * Note: `contentType` is separate (solo/group human vs AI-generated media).
  */
 export type TalentCategory =
   | "singing"
@@ -49,7 +49,7 @@ export type VideoStats = {
 }
 
 /**
- * Canonical video model — `category` is talent vertical; `contentType` is real vs AI media.
+ * Canonical video model — `category` is talent vertical; `contentType` is solo / group / AI.
  * (Thumbnail field name `thumbnailUrl` is the app-wide property; not `thumbnail`.)
  */
 export type TalentVideo = {

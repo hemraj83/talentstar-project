@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server"
 import { logApiError } from "@/lib/api"
+import { logInfo } from "@/lib/logger"
 import { requireLiveId } from "@/lib/validate"
 import { getSession } from "@/lib/liveStore"
 import { getGiftById, addGiftEvent } from "@/lib/liveGiftStore"
@@ -23,6 +24,9 @@ export async function POST(request: Request) {
     const auth = await requireAuthenticatedUser(request)
     if (auth instanceof Response) return auth
     const userId = auth.userId
+    if (process.env.NODE_ENV === "development") {
+      console.log("[api/live/gift] session userId:", userId)
+    }
 
     const idempotencyKey = String(body.idempotencyKey ?? "").trim()
     if (!idempotencyKey) return NextResponse.json({ error: "idempotencyKey is required" }, { status: 400 })
@@ -41,6 +45,7 @@ export async function POST(request: Request) {
     if (!liveId) return NextResponse.json({ error: "liveId is required" }, { status: 400 })
     if (!creatorId) return NextResponse.json({ error: "creatorId is required" }, { status: 400 })
     if (!giftId) return NextResponse.json({ error: "giftId is required" }, { status: 400 })
+    logInfo("live gift", { category: "api", route: "/api/live/gift", userId, liveId, giftId })
 
     const rate = canSendGift(userId)
     if (!rate.allowed) {

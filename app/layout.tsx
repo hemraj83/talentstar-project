@@ -26,7 +26,11 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className={`${inter.variable} h-full`} suppressHydrationWarning>
-      <body className="min-h-full bg-[var(--ts-bg)] text-[var(--ts-text)] ts-scrollbar">
+      {/* Extensions sometimes inject attrs (e.g. fdprocessedid) before hydrate; body flag matches Next/theme patterns. */}
+      <body
+        className="min-h-full bg-[var(--ts-bg)] text-[var(--ts-text)] ts-scrollbar"
+        suppressHydrationWarning
+      >
         <AppProviders>{children}</AppProviders>
       </body>
     </html>

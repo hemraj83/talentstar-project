@@ -1,12 +1,12 @@
 import { NextResponse } from "next/server"
 import { logApiError } from "@/lib/api"
+import { logInfo } from "@/lib/logger"
 import { requireLiveId } from "@/lib/validate"
 import { getSession, addTeamSupportCoins } from "@/lib/liveStore"
 import { distributeWithRevenueSplit } from "@/lib/wallet"
 import { getReferrer } from "@/lib/referralStore"
 import { invalidateWalletCache } from "@/lib/walletCache"
 import { consumeCoinActionRate } from "@/lib/coinRateLimiter"
-import { addLiveSupportCoins } from "@/lib/teamPerformanceStore"
 import { requireAuthenticatedUser } from "@/lib/auth/getAuthenticatedUser"
 
 const MIN_TEAM_TIP = 50
@@ -27,6 +27,10 @@ export async function POST(
     const auth = await requireAuthenticatedUser(request)
     if (auth instanceof Response) return auth
     const userId = auth.userId
+    if (process.env.NODE_ENV === "development") {
+      console.log("[api/live/team-tip] session userId:", userId)
+    }
+    logInfo("live team-tip", { category: "api", route: "/api/live/[id]/team-tip", userId, liveId })
     const side = String(body.side ?? "").toLowerCase() === "away" ? "away" : "home"
     const amount = Math.floor(Number(body.amount) || 0)
     if (amount < MIN_TEAM_TIP) {
@@ -66,10 +70,6 @@ export async function POST(
     }
 
     const sm = added.session.sportsMatch!
-    const teamId = side === "home" ? sm.homeTeamId : sm.awayTeamId
-    if (teamId) {
-      await addLiveSupportCoins(teamId, amount)
-    }
 
     return NextResponse.json({
       success: true,

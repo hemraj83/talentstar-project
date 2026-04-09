@@ -7,7 +7,7 @@ export const uploadFormMetaSchema = z.object({
   category: z.string().max(128).optional().default(""),
   secondaryTags: z.string().max(2000).optional().default(""),
   durationSeconds: z.string().max(32).optional().nullable(),
-  contentOrigin: z.literal("real"),
+  contentType: z.enum(["solo", "group"]),
 })
 
 export type UploadFormMeta = z.infer<typeof uploadFormMetaSchema>

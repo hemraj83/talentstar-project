@@ -2763,11 +2763,47 @@
         "completed": false,
         "skipped": true,
         "watchedAtISO": "2026-04-05T18:21:56.189Z"
+      },
+      {
+        "videoId": "v3",
+        "category": "dance",
+        "watchTimeSeconds": 0,
+        "durationSeconds": 648.254694,
+        "completed": false,
+        "skipped": true,
+        "watchedAtISO": "2026-04-09T05:01:59.402Z"
+      },
+      {
+        "videoId": "v8",
+        "category": "singing",
+        "watchTimeSeconds": 0,
+        "durationSeconds": 248.058776,
+        "completed": false,
+        "skipped": true,
+        "watchedAtISO": "2026-04-09T05:01:59.420Z"
+      },
+      {
+        "videoId": "v8",
+        "category": "singing",
+        "watchTimeSeconds": 0,
+        "durationSeconds": 248.058776,
+        "completed": false,
+        "skipped": true,
+        "watchedAtISO": "2026-04-09T05:03:30.394Z"
+      },
+      {
+        "videoId": "v3",
+        "category": "dance",
+        "watchTimeSeconds": 0,
+        "durationSeconds": 648.254694,
+        "completed": false,
+        "skipped": true,
+        "watchedAtISO": "2026-04-09T05:03:30.407Z"
       }
     ],
     "recentSessionCategories": [
       "singing",
-      "dance",
+      "singing",
       "dance"
     ]
   }

@@ -834,48 +834,28 @@
           "durationSeconds": 248.058776,
           "completed": false,
           "skipped": true,
-          "rewatchCount": 7,
+          "rewatchCount": 9,
           "liked": false,
           "shared": false,
-          "lastWatchedAtISO": "2026-04-05T18:20:58.321Z"
+          "lastWatchedAtISO": "2026-04-09T05:03:30.400Z"
         },
         "v3": {
           "category": "dance",
           "watchTimeSeconds": 43.593,
-          "durationSeconds": 42,
+          "durationSeconds": 648.254694,
           "completed": false,
           "skipped": true,
-          "rewatchCount": 5,
+          "rewatchCount": 7,
           "liked": true,
           "shared": false,
-          "lastWatchedAtISO": "2026-04-05T18:20:58.447Z"
+          "lastWatchedAtISO": "2026-04-09T05:01:59.408Z"
         }
       },
       "recentVideoIds": [
-        "v8",
-        "v3"
+        "v3",
+        "v8"
       ],
       "recentSkips": [
-        {
-          "videoId": "v3",
-          "category": "dance",
-          "atISO": "2026-04-05T18:19:43.930Z"
-        },
-        {
-          "videoId": "v8",
-          "category": "singing",
-          "atISO": "2026-04-05T18:20:05.208Z"
-        },
-        {
-          "videoId": "v8",
-          "category": "singing",
-          "atISO": "2026-04-05T18:20:05.311Z"
-        },
-        {
-          "videoId": "v8",
-          "category": "singing",
-          "atISO": "2026-04-05T18:20:24.663Z"
-        },
         {
           "videoId": "v3",
           "category": "dance",
@@ -905,9 +885,29 @@
           "videoId": "v3",
           "category": "dance",
           "atISO": "2026-04-05T18:20:58.447Z"
+        },
+        {
+          "videoId": "v3",
+          "category": "dance",
+          "atISO": "2026-04-05T18:21:56.234Z"
+        },
+        {
+          "videoId": "v3",
+          "category": "dance",
+          "atISO": "2026-04-09T05:01:59.408Z"
+        },
+        {
+          "videoId": "v8",
+          "category": "singing",
+          "atISO": "2026-04-09T05:01:59.472Z"
+        },
+        {
+          "videoId": "v8",
+          "category": "singing",
+          "atISO": "2026-04-09T05:03:30.400Z"
         }
       ],
-      "skipStreak": 6,
+      "skipStreak": 10,
       "watchStreak": 0,
       "topCategories": [
         {
@@ -923,11 +923,12 @@
       "shortWatchSec": 0,
       "longWatchSec": 63.04600000000001,
       "activeHours": [
+        10,
         23
       ],
       "notInterestedVideoIds": [],
       "feedScrollSamples": [],
-      "updatedAtISO": "2026-04-05T18:20:58.447Z"
+      "updatedAtISO": "2026-04-09T05:03:30.400Z"
     }
   }
 }

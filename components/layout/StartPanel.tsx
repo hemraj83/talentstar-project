@@ -122,7 +122,7 @@ export default function StartPanel() {
               <section className="mb-6">
                 <SectionTitle>Explore</SectionTitle>
                 <div className="flex flex-col gap-0.5">
-                  {primaryNav.slice(0, 8).map((it) => (
+                  {primaryNav.map((it) => (
                     <PanelRow
                       key={it.href}
                       href={it.href}

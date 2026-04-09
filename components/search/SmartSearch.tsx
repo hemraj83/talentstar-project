@@ -8,10 +8,10 @@ import { FaMicrophone, FaSearch } from "react-icons/fa"
 const RECENT_KEY = "talentstar-search-recent"
 const DEBOUNCE_MS = 300
 
-const TRENDING = ["Singing", "Dance", "Battle", "AI Studio", "Live", "Shorts", "Limitless"]
+const TRENDING = ["Singing", "Dance", "AI Studio", "Live", "Shorts", "Limitless"]
 const MOCK_SUGGESTIONS = [
   "trending creators",
-  "live battles tonight",
+  "live streams tonight",
   "AI generated dance",
   "limitless talent stories",
   "upload vertical short",
@@ -150,6 +150,7 @@ export default function SmartSearch() {
           autoComplete="off"
           role="combobox"
           aria-expanded={panelOpen}
+          suppressHydrationWarning
         />
         <button
           type="button"
@@ -157,6 +158,7 @@ export default function SmartSearch() {
           className="shrink-0 rounded-lg p-1.5 text-white/40 transition hover:bg-white/10 hover:text-white/80"
           aria-label="Voice search"
           onClick={() => setOpen(true)}
+          suppressHydrationWarning
         >
           <FaMicrophone className="h-4 w-4" />
         </button>

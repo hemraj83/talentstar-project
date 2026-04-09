@@ -34,7 +34,7 @@ export type ShortVideo = {
   /** Optional: for FYP watch-session tracking */
   category?: string
   durationSeconds?: number
-  contentType?: "real" | "ai"
+  contentType?: "solo" | "group" | "ai"
 }
 
 const INITIAL_COMMENT_TIME_ISO = "2024-01-01T00:00:00.000Z"

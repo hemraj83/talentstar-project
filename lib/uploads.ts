@@ -1,5 +1,4 @@
-import type { TalentVideo } from "@/lib/types"
-import type { ContentOrigin } from "@/lib/contentOrigin"
+import type { ContentType, TalentVideo } from "@/lib/types"
 import { normalizeSecondaryTags } from "@/lib/videoTags"
 import { toCategorySlug } from "@/lib/parseCategory"
 import { videos } from "@/data/videos"
@@ -15,16 +14,18 @@ export async function saveUploads(list: UploadedVideo[]): Promise<void> {
   return saveVideos(list)
 }
 
-/** Map contentOrigin (DB) to contentType (TalentVideo) */
-function toContentType(origin?: ContentOrigin): "real" | "ai" {
-  return origin === "ai_generated" ? "ai" : "real"
+/** Map DB record to TalentVideo.contentType (solo | group | ai). */
+function toTalentContentType(u: UploadedVideo): ContentType {
+  if (u.contentOrigin === "ai_generated") return "ai"
+  if (u.contentType === "group") return "group"
+  return "solo"
 }
 
 /** Map uploaded video to TalentVideo shape for cards and player */
 export function uploadedToTalentVideo(u: UploadedVideo): TalentVideo {
   const category = toCategorySlug(u.category)
   const secondaryTags = normalizeSecondaryTags(category, u.secondaryTags)
-  const contentType = toContentType(u.contentOrigin)
+  const contentType = toTalentContentType(u)
   const videoUrl =
     typeof u.videoUrl === "string" && u.videoUrl.trim().length > 0
       ? u.videoUrl.trim()

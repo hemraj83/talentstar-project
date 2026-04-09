@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server"
 import { cookies } from "next/headers"
-import { CONTENT_ORIGIN_COOKIE } from "@/lib/contentOrigin"
+import { CONTENT_UPLOAD_TYPE_COOKIE } from "@/lib/contentUploadCookie"
 import { enqueueAiStudioJob, type AiStudioJobType } from "@/lib/aiStudioJobs"
 
 const TYPES: AiStudioJobType[] = [
@@ -14,7 +14,7 @@ const TYPES: AiStudioJobType[] = [
 
 export async function POST(request: Request) {
   const cookieStore = await cookies()
-  if (cookieStore.get(CONTENT_ORIGIN_COOKIE)?.value !== "ai") {
+  if (cookieStore.get(CONTENT_UPLOAD_TYPE_COOKIE)?.value !== "ai") {
     return NextResponse.json(
       { error: "AI studio jobs require AI Generated Content intent." },
       { status: 403 },

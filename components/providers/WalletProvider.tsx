@@ -8,6 +8,7 @@ import {
   useRef,
   useState,
 } from "react"
+import { useAuthOptional } from "@/components/providers/AuthProvider"
 import useAnonUserId from "@/lib/useAnonUserId"
 import type { WalletBalances } from "@/lib/walletBalances"
 import { refreshAuthSession, CREDENTIALS_INCLUDE } from "@/lib/sessionClient"
@@ -48,6 +49,7 @@ async function fetchWalletJson(): Promise<{
 
 export function WalletProvider({ children }: { children: React.ReactNode }) {
   const userId = useAnonUserId()
+  const auth = useAuthOptional()
   const [balance, setBalance] = useState<number | null>(null)
   const [balances, setBalances] = useState<WalletBalances | null>(null)
   const [loading, setLoading] = useState(false)
@@ -58,7 +60,11 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
     setLoading(true)
     try {
       const data = await fetchWalletJson()
-      if (!data) return
+      if (!data) {
+        setBalance(0)
+        setBalances(null)
+        return
+      }
       setBalance(typeof data.balance === "number" ? data.balance : 0)
       if (data.balances && typeof data.balances === "object") {
         setBalances(data.balances)
@@ -87,10 +93,12 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
     if (!userId) {
       setBalance(null)
       setBalances(null)
+      setLoading(false)
       return
     }
+    if (auth?.isLoading) return
     void refresh()
-  }, [userId, refresh])
+  }, [userId, auth?.isLoading, refresh])
 
   useEffect(() => {
     if (!userId) return

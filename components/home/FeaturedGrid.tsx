@@ -3,8 +3,7 @@
 import Image from "next/image"
 import Link from "next/link"
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
-import { FaBolt, FaPlay, FaRobot, FaInfinity, FaBroadcastTower, FaFilm, FaBullhorn } from "react-icons/fa"
-import type { ArenaBattle } from "@/lib/battleTypes"
+import { FaPlay, FaRobot, FaInfinity, FaBroadcastTower, FaFilm, FaBullhorn } from "react-icons/fa"
 import type { LiveStream } from "@/lib/types"
 import { useAutoRotate, FEATURED_ROTATE_MS_DEFAULT } from "@/lib/autoRotate"
 
@@ -15,11 +14,11 @@ export type FeaturedBoxSlide = {
   subtitle?: string
   thumbnail: string
   badge?: string
-  /** Per-slide link override (e.g. battle detail, ad landing). */
+  /** Per-slide link override (e.g. ad landing). */
   redirectUrl?: string
 }
 
-export type FeaturedBoxType = "shorts" | "live" | "ads" | "limitless" | "ai" | "battle"
+export type FeaturedBoxType = "shorts" | "live" | "ads" | "limitless" | "ai"
 
 export type FeaturedBoxConfig = {
   key: string
@@ -222,7 +221,7 @@ function FeaturedTile({
 function SkeletonGrid() {
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-      {Array.from({ length: 6 }).map((_, i) => (
+      {Array.from({ length: 5 }).map((_, i) => (
         <div
           key={i}
           className="aspect-video rounded-2xl ts-skeleton ring-1 ring-[var(--ts-border-card)]"
@@ -233,7 +232,7 @@ function SkeletonGrid() {
 }
 
 /**
- * Explore TalentStar — 6 cards (2×3 on lg). Each card cycles `autoRotateContent` every 3–5s
+ * Explore TalentStar — 5 cards. Each card cycles `autoRotateContent` every 3–5s
  * (see `rotateIntervalMs`); `useAutoRotate` + hover pauses rotation. Title, subtitle, and
  * thumbnail update per slide with a short opacity fade.
  */
@@ -245,13 +244,12 @@ export default function FeaturedGrid({ onSpotlightClick }: { onSpotlightClick?: 
     setLoading(true)
     try {
       const cache = "force-cache" as RequestCache
-      const [shortsR, liveR, adsR, limR, aiR, battleR] = await Promise.all([
+      const [shortsR, liveR, adsR, limR, aiR] = await Promise.all([
         fetch("/api/videos?type=shorts", { cache }).catch(() => null),
         fetch("/api/live/list", { cache }).catch(() => null),
         fetch("/api/ads/feed", { cache }).catch(() => null),
         fetch("/api/videos?category=limitless", { cache }).catch(() => null),
         fetch("/api/videos?type=ai", { cache }).catch(() => null),
-        fetch("/api/battle/live-all", { cache }).catch(() => null),
       ])
 
       const shortsData = await safeJson<{ videos?: VideoWithCreatorLike[] }>(shortsR)
@@ -259,8 +257,6 @@ export default function FeaturedGrid({ onSpotlightClick }: { onSpotlightClick?: 
       const adsData = await safeJson<{ ads?: unknown[] }>(adsR)
       const limData = await safeJson<{ videos?: VideoWithCreatorLike[] }>(limR)
       const aiData = await safeJson<{ videos?: VideoWithCreatorLike[] }>(aiR)
-      const battleData = await safeJson<{ battles?: ArenaBattle[] }>(battleR)
-
       const shortsSlides: FeaturedBoxSlide[] = (shortsData?.videos ?? []).map((v) => ({
         id: v.id,
         title: v.title,
@@ -301,16 +297,6 @@ export default function FeaturedGrid({ onSpotlightClick }: { onSpotlightClick?: 
         subtitle: v.creatorName,
         thumbnail: v.thumbnailUrl?.trim() ?? "",
         badge: "AI Generated",
-      }))
-
-      const battles = battleData?.battles ?? []
-      const battleSlides: FeaturedBoxSlide[] = battles.map((b) => ({
-        id: b.battleId,
-        title: `${b.mode.toUpperCase()} · ${b.category}`,
-        subtitle: `Score ${Math.round(b.scores.sideA)} — ${Math.round(b.scores.sideB)}`,
-        thumbnail: "",
-        badge: b.status === "live" ? "LIVE" : "Arena",
-        redirectUrl: `/battle/${encodeURIComponent(b.battleId)}`,
       }))
 
       const next: FeaturedBoxConfig[] = [
@@ -373,19 +359,6 @@ export default function FeaturedGrid({ onSpotlightClick }: { onSpotlightClick?: 
               ? aiSlides
               : [defaultSlide("ai", "AI-assisted talent", "Explore AI performances")],
         },
-        {
-          key: "battle",
-          title: "Battles",
-          type: "battle",
-          icon: <FaBolt className="text-amber-400" />,
-          redirectUrl: "/battle",
-          accent: "ring-1 ring-rose-500/20",
-          rotateIntervalMs: 3800,
-          autoRotateContent:
-            battleSlides.length > 0
-              ? battleSlides
-              : [defaultSlide("battle", "Arena battles", "Quick match & pro duels")],
-        },
       ]
 
       setBoxes(next)
@@ -404,8 +377,8 @@ export default function FeaturedGrid({ onSpotlightClick }: { onSpotlightClick?: 
         <div>
           <h2 className="text-xl font-extrabold tracking-tight text-white sm:text-2xl">Explore TalentStar</h2>
           <p className="mt-1.5 max-w-2xl text-xs text-white/50 sm:text-sm">
-            Six discovery lanes — shorts, live, partners, Limitless, AI, and arena battles. Rotates every few
-            seconds; hover to pause.
+            Five discovery lanes — shorts, live, partners, Limitless, and AI. Rotates every few seconds;
+            hover to pause.
           </p>
         </div>
       </div>
@@ -425,7 +398,7 @@ export default function FeaturedGrid({ onSpotlightClick }: { onSpotlightClick?: 
   return (
     <section className="mb-10">
       {heading}
-      {/* Mobile: 1 col · sm/md: 2 cols · lg+: 3 cols (2×3) */}
+      {/* Mobile: 1 col · sm/md: 2 cols · lg+: 3 cols */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-5">
         {boxes.map((box) => (
           <FeaturedTile key={box.key} box={box} onSpotlightClick={onSpotlightClick} />

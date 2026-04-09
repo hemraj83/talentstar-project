@@ -107,6 +107,7 @@ export default function Sidebar() {
           ? { duration: 0.18, ease: [0.22, 1, 0.36, 1] }
           : { duration: 0 }
       }
+      suppressHydrationWarning
     >
       <div
         className="sticky z-10 max-h-[calc(100svh-var(--ts-header-height)-var(--ts-space-6))] overflow-y-auto overflow-x-hidden ts-scrollbar py-1"
@@ -123,6 +124,7 @@ export default function Sidebar() {
             className="rounded-lg p-1 text-white/50 transition-[background-color,opacity,color] duration-150 hover:bg-white/[0.07] hover:text-white/90"
             title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
             aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            suppressHydrationWarning
           >
             {collapsed ? <FaChevronRight className="h-4 w-4" /> : <FaChevronLeft className="h-4 w-4" />}
           </button>

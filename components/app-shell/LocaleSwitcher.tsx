@@ -20,6 +20,7 @@ export default function LocaleSwitcher() {
         onChange={(e) => setLocale(e.target.value as Locale)}
         className="cursor-pointer rounded-[var(--ts-radius)] border border-white/10 bg-white/5 px-2 py-1.5 text-xs font-medium text-white focus:border-[var(--ts-primary)]/40 focus:outline-none focus:ring-2 focus:ring-[var(--ts-primary)]/20"
         aria-label={t("language.label")}
+        suppressHydrationWarning
       >
         {LOCALES.map((loc) => (
           <option key={loc} value={loc}>

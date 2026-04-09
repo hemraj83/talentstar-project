@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server"
 import { logApiError } from "@/lib/api"
+import { logInfo } from "@/lib/logger"
 import { requireLiveId } from "@/lib/validate"
 import { addMessage, getMessages } from "@/lib/liveChatStore"
 import { getPinnedMessageId } from "@/lib/liveChatMetaStore"
@@ -35,10 +36,14 @@ export async function POST(request: Request) {
     const auth = await requireAuthenticatedUser(request)
     if (auth instanceof Response) return auth
     const userId = auth.userId
+    if (process.env.NODE_ENV === "development") {
+      console.log("[api/live/chat POST] session userId:", userId)
+    }
     const liveId = requireLiveId(body.liveId)
     const message = typeof body.message === "string" ? body.message.trim().slice(0, 200) : ""
     if (!liveId) return NextResponse.json({ error: "liveId is required" }, { status: 400 })
     if (!message) return NextResponse.json({ error: "message is required" }, { status: 400 })
+    logInfo("live chat post", { category: "api", route: "/api/live/chat", userId, liveId })
 
     const rate = canSendMessage(userId)
     if (!rate.allowed) {

@@ -33,7 +33,7 @@ export async function refreshAuthSession(): Promise<boolean> {
   }
 }
 
-export async function fetchWsTokenClient(purpose: "battle" | "live"): Promise<string | null> {
+export async function fetchWsTokenClient(purpose: "live"): Promise<string | null> {
   try {
     const res = await fetch("/api/auth/ws-token", {
       method: "POST",

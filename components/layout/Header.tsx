@@ -6,7 +6,6 @@ import dynamic from "next/dynamic"
 import { useCallback, useEffect, useRef, useState } from "react"
 import {
   FaBars,
-  FaBolt,
   FaBroadcastTower,
   FaChartBar,
   FaMagic,
@@ -47,17 +46,6 @@ function QuickAction() {
       >
         <FaBroadcastTower className="h-4 w-4" />
         Go Live
-      </Link>
-    )
-  }
-  if (pathname.startsWith("/battle")) {
-    return (
-      <Link
-        href="/battle/match"
-        className="hidden items-center gap-2 rounded-[var(--ts-radius)] bg-gradient-to-r from-amber-600 to-orange-600 px-4 py-2.5 text-sm font-semibold text-white shadow-lg transition hover:opacity-95 sm:inline-flex"
-      >
-        <FaBolt className="h-4 w-4" />
-        Battle
       </Link>
     )
   }
@@ -103,7 +91,10 @@ export default function Header() {
   }, [])
 
   return (
-    <header className="ts-chrome-header sticky top-0 z-50 overflow-visible border-b border-[var(--ts-header-border)]">
+    <header
+      className="ts-chrome-header sticky top-0 z-50 overflow-visible border-b border-[var(--ts-header-border)]"
+      suppressHydrationWarning
+    >
       <div
         className="pointer-events-none absolute inset-x-0 bottom-0 h-px ts-premium-divider"
         aria-hidden
@@ -118,6 +109,7 @@ export default function Header() {
             aria-label={startPanelOpen ? "Close menu" : "Open menu"}
             data-expanded={startPanelOpen ? "true" : "false"}
             aria-controls="start-panel"
+            suppressHydrationWarning
           >
             <FaBars className="h-[22px] w-[22px]" aria-hidden />
           </button>
@@ -169,6 +161,7 @@ export default function Header() {
               aria-label="Account menu"
               aria-haspopup="menu"
               data-expanded={profileOpen ? "true" : "false"}
+              suppressHydrationWarning
             >
               <div className="relative h-full w-full overflow-hidden rounded-[inherit]">
                 {showPicture && user?.picture ? (

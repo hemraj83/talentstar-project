@@ -1,11 +1,10 @@
 /**
- * TalentStar custom HTTP server with WebSocket upgrade for /ws/battle.
+ * TalentStar custom HTTP server with WebSocket upgrade for /ws/live.
  * Run: npm run dev (uses this) | npm run dev:next for Next.js only.
  *
  * Features:
  * - Graceful shutdown (SIGTERM/SIGINT)
  * - Structured error handling
- * - WebSocket heartbeat for battle sync
  */
 
 import http from "node:http"
@@ -55,13 +54,13 @@ async function start(): Promise<void> {
   server.listen(port, hostname, () => {
     const host = hostname === "0.0.0.0" ? "localhost" : hostname
     const url = `http://${host}:${port}`
-    logInfo(`Ready on ${url} (WebSocket: /ws/battle, /ws/live)`, {
+    logInfo(`Ready on ${url} (WebSocket: /ws/live)`, {
       category: "general",
       port,
       hostname,
       env: process.env.NODE_ENV ?? "development",
     })
-    console.log(`> TalentStar ready on ${url} (WS: /ws/battle, /ws/live)`)
+    console.log(`> TalentStar ready on ${url} (WS: /ws/live)`)
   })
 }
 

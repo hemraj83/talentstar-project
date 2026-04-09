@@ -60,6 +60,8 @@ export type VideoRecord = {
   views?: number
   /** Immutable after first save. Real uploads vs AI Creator Studio pipeline. */
   contentOrigin?: ContentOrigin
+  /** Human upload shape: solo vs group (AI rows omit; use contentOrigin ai_generated). */
+  contentType?: "solo" | "group"
 }
 
 /** User signals - maps to user_signals table (or JSONB) */

@@ -5,6 +5,7 @@ import { createPortal } from "react-dom"
 import { isBodyPortalReady } from "@/lib/uxSafe"
 import { useMounted } from "@/hooks/useMounted"
 import useAnonUserId from "@/lib/useAnonUserId"
+import { useWalletOptional } from "@/components/providers/WalletProvider"
 import { useWalletSimOptional, type CoinPackId } from "@/components/wallet/WalletSimProvider"
 import { COIN_PACK_ROWS } from "@/lib/coinPackages"
 import { useI18n } from "@/components/providers/I18nProvider"
@@ -19,6 +20,7 @@ import { refreshAuthSession, CREDENTIALS_INCLUDE } from "@/lib/sessionClient"
 export default function WalletBadge() {
   const mounted = useMounted()
   const userId = useAnonUserId()
+  const apiWallet = useWalletOptional()
   const walletSim = useWalletSimOptional()
   const { t } = useI18n()
   const [modalOpen, setModalOpen] = useState(false)
@@ -125,15 +127,31 @@ export default function WalletBadge() {
     })().catch(() => setCanEarnReferral(null))
   }, [userId])
 
-  const ready = mounted && Boolean(userId) && Boolean(walletSim)
-  const balance = userId && walletSim ? walletSim.getCoins(userId) : null
+  /** Same `/api/wallet` balance as Live gifts/tips; sim is fallback for demo purchases only. */
+  const apiReady =
+    Boolean(userId) &&
+    Boolean(apiWallet) &&
+    !apiWallet!.loading &&
+    typeof apiWallet!.balance === "number"
+  const apiBalance = apiReady ? apiWallet!.balance! : null
+  const simBalance = userId && walletSim ? walletSim.getCoins(userId) : null
+  const balance: number | null = apiReady ? apiBalance : simBalance
+  const ready =
+    mounted &&
+    Boolean(userId) &&
+    Boolean(walletSim) &&
+    apiWallet != null &&
+    !apiWallet.loading
 
   const handlePurchase = (packId: CoinPackId) => {
     if (!userId || !walletSim) return
     setPurchasing(packId)
     try {
       const { ok } = walletSim.purchasePack(userId, packId)
-      if (ok) setModalOpen(false)
+      if (ok) {
+        setModalOpen(false)
+        void apiWallet?.refresh?.()
+      }
     } finally {
       setPurchasing(null)
     }

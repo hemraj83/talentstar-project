@@ -5,7 +5,6 @@ import { creatorMapFromList } from "@/lib/creatorMap"
 import { applyEngagementToVideos } from "@/lib/videoEngagement"
 import { getUploads, uploadedToTalentVideo } from "@/lib/uploads"
 import TrendingFeedShell from "@/components/trending/TrendingFeedShell"
-import LiveBattlesNow from "@/components/arena/LiveBattlesNow"
 import { buildTrendingOrder } from "@/lib/feedTrending"
 import { injectAdsIntoFeed } from "@/lib/feedWithAds"
 import { getTrustMultiplierMapForVideos } from "@/lib/trustScoreStore"
@@ -41,8 +40,6 @@ export default async function TrendingPage() {
           Browse categories
         </Link>
       </div>
-
-      <LiveBattlesNow />
 
       <TrendingFeedShell initialItems={initialItems} initialVideos={ranked} limit={12} />
     </PageContainer>

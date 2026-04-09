@@ -6,7 +6,6 @@ import {
   FaHome,
   FaLayerGroup,
   FaVideo,
-  FaTrophy,
   FaUser,
   FaCog,
   FaBroadcastTower,
@@ -14,10 +13,9 @@ import {
   FaFilm,
   FaShieldAlt,
   FaMagic,
-  FaUsers,
-  FaBolt,
   FaBookmark,
   FaWallet,
+  FaClock,
 } from "react-icons/fa"
 
 export type NavItem = {
@@ -32,14 +30,12 @@ export const primaryNav: NavItem[] = [
   { href: "/subscriptions", label: "Subscriptions", icon: FaBookmark },
   { href: "/shorts", label: "Shorts", icon: FaFilm },
   { href: "/live", label: "Live", icon: FaBroadcastTower },
-  { href: "/battle", label: "Battles", icon: FaBolt },
-  { href: "/competitions", label: "Competitions", icon: FaTrophy },
   { href: "/limitless-leaderboard", label: "Limitless", icon: FaFire },
   { href: "/ai", label: "AI Talent", icon: FaMagic },
   { href: "/categories", label: "Categories", icon: FaLayerGroup },
   { href: "/trending", label: "Trending", icon: FaChartLine },
-  { href: "/teams", label: "Teams", icon: FaUsers },
-  { href: "/academy", label: "Academy", icon: FaBook },
+  { href: "/coming-soon", label: "Coming Soon", icon: FaClock },
+  { href: "/academy", label: "Master Academy", icon: FaBook },
 ]
 
 /** Mobile bottom bar (five slots). Analytics stays on desktop left sidebar. */

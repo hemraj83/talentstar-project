@@ -91,8 +91,8 @@
     "u_86e8c8da55261824277caf7c73d62944": {
       "watchByVideo": {
         "v3": {
-          "seconds": 47.409,
-          "lastAtISO": "2026-04-05T18:22:07.029Z",
+          "seconds": 84.799,
+          "lastAtISO": "2026-04-09T05:04:01.712Z",
           "category": "dance"
         },
         "v8": {
@@ -102,7 +102,7 @@
         }
       },
       "categoryAffinity": {
-        "dance": 2.3950750000000003,
+        "dance": 2.706658333333334,
         "singing": 0.16210833333333333
       }
     }

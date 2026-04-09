@@ -29,6 +29,17 @@ const nextConfig: NextConfig = {
         destination: "/video/:id",
         permanent: false,
       },
+      { source: "/battle", destination: "/coming-soon", permanent: false },
+      { source: "/battle/:path*", destination: "/coming-soon", permanent: false },
+      { source: "/battles", destination: "/coming-soon", permanent: false },
+      { source: "/competitions", destination: "/coming-soon", permanent: false },
+      { source: "/arena", destination: "/coming-soon", permanent: false },
+      { source: "/arena/:path*", destination: "/coming-soon", permanent: false },
+      { source: "/teams/competitions", destination: "/coming-soon", permanent: false },
+      { source: "/teams/competitions/:path*", destination: "/coming-soon", permanent: false },
+      { source: "/teams", destination: "/", permanent: false },
+      { source: "/teams/:path*", destination: "/", permanent: false },
+      { source: "/team/:path*", destination: "/", permanent: false },
     ]
   },
   async headers() {
@@ -37,7 +48,10 @@ const nextConfig: NextConfig = {
       { key: "X-Frame-Options", value: "DENY" },
       { key: "X-XSS-Protection", value: "1; mode=block" },
       { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-      { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+      {
+        key: "Permissions-Policy",
+        value: "camera=(self), microphone=(self), geolocation=()",
+      },
       {
         key: "Content-Security-Policy",
         value: [

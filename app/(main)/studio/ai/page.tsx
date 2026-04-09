@@ -1,11 +1,11 @@
 import Link from "next/link"
 import { cookies } from "next/headers"
-import { CONTENT_ORIGIN_COOKIE } from "@/lib/contentOrigin"
+import { CONTENT_UPLOAD_TYPE_COOKIE } from "@/lib/contentUploadCookie"
 import AiStudioClient from "./AiStudioClient"
 
 export default async function AiStudioPage() {
   const cookieStore = await cookies()
-  const allowed = cookieStore.get(CONTENT_ORIGIN_COOKIE)?.value === "ai"
+  const allowed = cookieStore.get(CONTENT_UPLOAD_TYPE_COOKIE)?.value === "ai"
 
   if (!allowed) {
     return (

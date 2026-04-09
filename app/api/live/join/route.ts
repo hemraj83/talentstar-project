@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server"
 import { logApiError } from "@/lib/api"
+import { logInfo } from "@/lib/logger"
 import { requireLiveId } from "@/lib/validate"
 import { addViewer, getSession } from "@/lib/liveStore"
 import { broadcastLiveEvent } from "@/lib/liveWsServer"
@@ -11,8 +12,12 @@ export async function POST(request: Request) {
     const auth = await requireAuthenticatedUser(request)
     if (auth instanceof Response) return auth
     const userId = auth.userId
+    if (process.env.NODE_ENV === "development") {
+      console.log("[api/live/join] session userId:", userId)
+    }
     const liveId = requireLiveId(body.liveId)
     if (!liveId) return NextResponse.json({ error: "liveId is required" }, { status: 400 })
+    logInfo("live join", { category: "api", route: "/api/live/join", userId, liveId })
 
     const ok = await addViewer(liveId, userId)
     if (!ok) return NextResponse.json({ error: "Live session not found or ended" }, { status: 404 })

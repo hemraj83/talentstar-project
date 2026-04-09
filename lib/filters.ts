@@ -19,7 +19,9 @@ export function filterByContentType<T extends TalentVideo>(
   type: ContentTypeFilter,
 ): T[] {
   if (type === "all") return videos
-  return videos.filter((v) => v.contentType === type)
+  if (type === "ai") return videos.filter((v) => v.contentType === "ai")
+  if (type === "real") return videos.filter((v) => v.contentType !== "ai")
+  return videos
 }
 
 /** Category first, then content type (real / AI). */

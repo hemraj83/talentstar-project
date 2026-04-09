@@ -45,7 +45,7 @@ export async function POST(request: Request) {
       category: String(formData.get("category") ?? ""),
       secondaryTags: String(formData.get("secondaryTags") ?? "").trim(),
       durationSeconds: formData.get("durationSeconds") as string | null,
-      contentOrigin: String(formData.get("contentOrigin") ?? "").trim() as "real",
+      contentType: String(formData.get("contentType") ?? "").trim(),
     }
     const metaParsed = uploadFormMetaSchema.safeParse(metaRaw)
     if (!metaParsed.success) {
@@ -194,6 +194,8 @@ export async function POST(request: Request) {
       .filter((x): x is NonNullable<typeof x> => Boolean(x))
     const secondaryTags = normalizeSecondaryTags(primaryCat, secondaryParsed)
 
+    const humanType = meta.contentType === "group" ? "group" : "solo"
+
     const entry: UploadedVideo = {
       id,
       uid: creatorIdRaw,
@@ -205,6 +207,7 @@ export async function POST(request: Request) {
       thumbnailUrl,
       creatorId: creatorIdRaw,
       contentOrigin: "real",
+      contentType: humanType,
       likes: [],
       likesCount: 0,
       commentsCount: 0,

@@ -77,14 +77,6 @@ export default function RightWidgets() {
           </li>
           <li>
             <Link
-              href="/battle"
-              className="block rounded-lg px-1 py-0.5 transition hover:bg-white/5 hover:text-amber-200"
-            >
-              Live battles & pools
-            </Link>
-          </li>
-          <li>
-            <Link
               href="/fyp"
               className="block rounded-lg px-1 py-0.5 transition hover:bg-white/5 hover:text-violet-200"
             >

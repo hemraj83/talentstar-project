@@ -1,5 +1,10 @@
 import type { NextRequest } from "next/server"
 import { NextResponse } from "next/server"
+import { verifyFirebaseSessionCookie } from "@/lib/auth/firebaseSessionCookie"
+import {
+  COOKIE_ACCESS,
+  COOKIE_FIREBASE_SESSION,
+} from "@/lib/auth/sessionConstants"
 import { verifyAccessToken } from "@/lib/auth/jwtTokens"
 import { adminSecretMatchesRequest, getAdminSecretFromEnv } from "@/lib/admin/adminSecret"
 
@@ -19,13 +24,15 @@ const PUBLIC_API_PREFIXES = [
   "/api/videos",
   "/api/video/",
   "/api/live/list",
+  /** Subscribe-only LiveKit tokens may be minted without session (see POST /api/live/token + mode). */
+  "/api/live/token",
 ]
 
 function setSecurityHeaders(res: NextResponse): void {
   res.headers.set("X-Frame-Options", "DENY")
   res.headers.set("X-Content-Type-Options", "nosniff")
   res.headers.set("Referrer-Policy", "strict-origin-when-cross-origin")
-  res.headers.set("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+  res.headers.set("Permissions-Policy", "camera=(self), microphone=(self), geolocation=()")
   res.headers.set(
     "Content-Security-Policy",
     "default-src 'self'; img-src 'self' data: https:; media-src 'self' data: https: blob:; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; connect-src 'self' https: wss:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'",
@@ -106,19 +113,25 @@ function reject(message: string, status: number, code?: string): NextResponse {
   return res
 }
 
-/** Mutating /api routes must carry a valid access JWT except public prefixes, cron, and admin (admin uses ADMIN_SECRET). */
+/** Mutating /api routes must carry a valid access JWT or Firebase session cookie except public prefixes, cron, and admin. */
 async function gateMutatingApiJwt(req: NextRequest, pathname: string): Promise<NextResponse | null> {
   if (!pathname.startsWith("/api") || !MUTATING_METHODS.has(req.method)) return null
   if (isPublicApi(pathname)) return null
   if (pathname.startsWith("/api/cron/")) return null
   if (pathname.startsWith("/api/admin/")) return null
 
-  const token = req.cookies.get("ts_access")?.value ?? ""
-  const sub = token ? await verifyAccessToken(token) : null
-  if (!sub) {
-    return reject("Authentication required", 401, "AUTH_REQUIRED")
+  const access = req.cookies.get(COOKIE_ACCESS)?.value ?? ""
+  if (access && (await verifyAccessToken(access))) {
+    return null
   }
-  return null
+
+  const sessionCookie = req.cookies.get(COOKIE_FIREBASE_SESSION)?.value ?? ""
+  if (sessionCookie) {
+    const fb = await verifyFirebaseSessionCookie(sessionCookie)
+    if (fb?.userId) return null
+  }
+
+  return reject("Authentication required", 401, "AUTH_REQUIRED")
 }
 
 /**
@@ -133,9 +146,15 @@ export async function proxy(req: NextRequest) {
     if (req.method === "GET" && isProtectedAppPage(pathname)) {
       const accept = req.headers.get("accept") ?? ""
       if (accept.includes("text/html")) {
-        const token = req.cookies.get("ts_access")?.value ?? ""
-        const sub = token ? await verifyAccessToken(token) : null
-        if (!sub) {
+        const access = req.cookies.get(COOKIE_ACCESS)?.value ?? ""
+        const sub = access ? await verifyAccessToken(access) : null
+        let ok = Boolean(sub)
+        if (!ok) {
+          const sessionCookie = req.cookies.get(COOKIE_FIREBASE_SESSION)?.value ?? ""
+          const fb = sessionCookie ? await verifyFirebaseSessionCookie(sessionCookie) : null
+          ok = Boolean(fb?.userId)
+        }
+        if (!ok) {
           const url = req.nextUrl.clone()
           url.pathname = "/login"
           url.searchParams.set("next", pathname + (req.nextUrl.search || ""))
@@ -183,9 +202,10 @@ export async function proxy(req: NextRequest) {
     if (jwtGate) return jwtGate
 
     if (!isPublicApi(pathname)) {
-      const hasAccessCookie = Boolean(req.cookies.get("ts_access")?.value)
+      const hasAccessCookie = Boolean(req.cookies.get(COOKIE_ACCESS)?.value)
+      const hasFirebaseSession = Boolean(req.cookies.get(COOKIE_FIREBASE_SESSION)?.value)
       const hasAuthHeader = Boolean(req.headers.get("authorization"))
-      if (!hasAccessCookie && !hasAuthHeader) {
+      if (!hasAccessCookie && !hasFirebaseSession && !hasAuthHeader) {
         return reject("Authentication required", 401, "AUTH_REQUIRED")
       }
     }

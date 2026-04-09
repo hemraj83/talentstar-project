@@ -1,4 +1,11 @@
-import type { TalentCategory, TalentVideo } from "@/lib/types"
+import type { ContentType, TalentCategory, TalentVideo } from "@/lib/types"
+
+function normalizeContentType(ct: unknown): ContentType {
+  if (ct === "ai") return "ai"
+  if (ct === "group") return "group"
+  if (ct === "solo" || ct === "real") return "solo"
+  return "solo"
+}
 
 /** Maps missing fields to safe defaults (TalentVideo uses `thumbnailUrl`, not `thumbnail`). */
 export function normalizeTalentVideo(v: TalentVideo): TalentVideo {
@@ -21,7 +28,7 @@ export function normalizeTalentVideo(v: TalentVideo): TalentVideo {
       shares: v.stats?.shares ?? 0,
       watchTimeSeconds: v.stats?.watchTimeSeconds ?? 0,
     },
-    contentType: v.contentType === "ai" ? "ai" : "real",
+    contentType: normalizeContentType(v.contentType),
   }
 }
 

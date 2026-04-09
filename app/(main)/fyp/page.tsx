@@ -1,6 +1,5 @@
 import Link from "next/link"
 import FYPPlayer from "@/components/FYPPlayer"
-import LiveBattlesNow from "@/components/arena/LiveBattlesNow"
 import { getFYPFeed } from "@/lib/fypEngine"
 
 export default async function FYPPage() {
@@ -18,7 +17,6 @@ export default async function FYPPage() {
         </Link>
       </header>
       <main className="space-y-4 px-4 py-4">
-        <LiveBattlesNow />
         <FYPPlayer initialVideos={videos} />
       </main>
     </div>
